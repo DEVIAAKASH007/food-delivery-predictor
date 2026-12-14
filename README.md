@@ -1,0 +1,355 @@
+# Food Delivery Time Prediction
+
+An end-to-end Machine Learning system that predicts food delivery time using order information, traffic, weather, rider workload, and historical delivery patterns.
+
+## 1. Project Overview
+
+Food delivery platforms need accurate delivery-time estimates to improve customer experience and delivery operations.
+
+This project develops a machine learning-based delivery time prediction system that:
+
+- Predicts delivery time in minutes.
+- Identifies important factors influencing delivery time.
+- Uses SQL-based historical features to capture rider and restaurant patterns.
+- Evaluates model performance under normal and festival-season distribution shifts.
+- Exposes predictions through a FastAPI service.
+- Uses PostgreSQL for data storage and Docker for deployment.
+
+**Dataset:** 500,000 synthetically generated delivery records.
+
+## 2. System Architecture
+
+```text
+Synthetic Data Generation
+          |
+          v
+Chronological Data Splitting
+          |
+          v
+Exploratory Data Analysis
+          |
+          v
+PostgreSQL Database
+          |
+          v
+SQL Historical Feature Engineering
+          |
+          v
+Machine Learning Model Training
+          |
+          v
+Model Evaluation and SHAP Analysis
+          |
+          v
+FastAPI Prediction Service
+          |
+          v
+Docker Deployment
+```
+
+## 3. Dataset
+
+The project uses a synthetic dataset containing 500,000 delivery records.
+
+### Features
+
+| Feature | Description |
+|---|---|
+| Distance | Restaurant-to-customer distance |
+| Weather | Weather conditions |
+| Traffic | Traffic level |
+| Preparation Time | Restaurant preparation duration |
+| Rider Rating | Rider rating |
+| Active Orders | Number of active rider orders |
+| Vehicle Type | Delivery vehicle |
+| City Zone | Customer delivery zone |
+| Festival Period | Indicates festival periods |
+| Restaurant ID | Restaurant identifier |
+| Rider ID | Rider identifier |
+
+**Target:** `actual_delivery_time_min`
+
+### Data Split
+
+The dataset is split chronologically to simulate predictions on future orders.
+
+| Dataset | Records | Percentage |
+|---|---:|---:|
+| Training | 350,000 | 70% |
+| Validation | 75,000 | 15% |
+| Sealed Test | 75,000 | 15% |
+| **Total** | **500,000** | **100%** |
+
+The sealed test set is reserved for final evaluation.
+
+## 4. Exploratory Data Analysis
+
+Important patterns observed in the synthetic training data:
+
+- Delivery distance has a strong positive relationship with delivery time.
+- High traffic is associated with longer delivery times.
+- Rainy and stormy conditions are associated with increased delivery times.
+- Higher rider workload is associated with longer delivery times.
+- Festival-period orders have higher average delivery times than non-festival orders.
+
+These are patterns in the generated dataset and should not be interpreted as proven real-world causal relationships.
+
+## 5. Feature Engineering
+
+### Order-Time Features
+
+- Order hour
+- Day of week
+- Month
+- Distance
+- Weather
+- Traffic
+- Rider rating
+- Active orders
+- Vehicle type
+- City zone
+- Festival indicator
+
+### SQL Historical Features
+
+PostgreSQL is used to generate historical features:
+
+- Average of the previous 20 completed deliveries for a rider.
+- Number of previous completed deliveries used.
+- Average preparation time from the previous 20 completed restaurant preparations.
+- Number of previous completed preparations used.
+
+Historical features use completion timestamps strictly earlier than the current order timestamp.
+
+The synthetic preparation completion timestamp assumes preparation starts at order placement. This assumption is documented as a dataset limitation.
+
+## 6. Machine Learning Models
+
+The project compares:
+
+- Naive Median Baseline
+- Linear Regression
+- Random Forest
+- XGBoost
+
+An additional order-time comparison evaluates XGBoost with and without SQL historical features.
+
+### Order-Time Model Comparison
+
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Naive Median | 14.4132 | 19.5288 | -0.0269 |
+| XGBoost Baseline | 6.6203 | 8.5436 | 0.8035 |
+| XGBoost + SQL History | 6.6169 | 8.5392 | 0.8037 |
+
+The historical features produced a small improvement over the order-time baseline.
+
+The final deployed model is XGBoost + SQL History.
+
+## 7. Model Explainability
+
+SHAP is used to understand the influence of model features on predictions.
+
+Important features observed in the analysis include:
+
+1. Distance
+2. Traffic conditions
+3. Vehicle type
+4. Active orders
+5. Order hour
+6. Festival period
+7. Weather
+
+Distance was the most influential feature in the analyzed validation samples.
+
+SHAP importance describes model behavior, not causality.
+
+## 8. Festival Distribution Shift Evaluation
+
+The final evaluation uses the chronological sealed test set.
+
+A stronger synthetic festival-season distribution shift was introduced in late 2026.
+
+The model was evaluated across:
+
+- Normal orders
+- Strong festival-shift orders
+
+### Final Evaluation Results
+
+| Evaluation Group | Orders | MAE | RMSE | R² |
+|---|---:|---:|---:|---:|
+| Overall | 75,000 | 6.9254 | 9.0797 | 0.8262 |
+| Normal | 56,504 | 6.5806 | 8.4870 | 0.7876 |
+| Strong Festival Shift | 18,496 | 7.9785 | 10.6886 | 0.7854 |
+
+The strong festival-shift group has higher prediction error than the normal group.
+
+The evaluation uses chronological event replay: historical delivery and preparation outcomes become available only after their synthetic completion timestamps.
+
+## 9. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming | Python |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn, XGBoost |
+| Explainability | SHAP |
+| Database | PostgreSQL |
+| Query Optimization | SQL, PostgreSQL Indexes |
+| API | FastAPI |
+| Validation | Pydantic |
+| Deployment | Docker, Docker Compose |
+| Version Control | Git, GitHub |
+
+## 10. API Endpoints
+
+The FastAPI service exposes:
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/health` | GET | Health check |
+| `/version` | GET | Model and API version |
+| `/predict` | POST | Predict delivery time |
+
+Interactive API documentation is available at:
+
+```text
+http://localhost:8000/docs
+```
+
+## 11. Running the Project
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/DEVIAAKASH007/food-delivery-predictor.git
+
+cd food-delivery-predictor
+```
+
+### Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate on Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Configure Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+DB_HOST=localhost
+DB_PORT=5433
+DB_NAME=food_delivery_db
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+```
+
+Never commit `.env` or database credentials.
+
+### Run the API
+
+```bash
+uvicorn api.main:app --reload
+```
+
+### Run Using Docker
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+Check the running containers:
+
+```bash
+docker compose ps
+```
+
+## 12. Project Structure
+
+```text
+food-delivery-predictor/
+│
+├── api/
+│   ├── main.py
+│   ├── schemas.py
+│   ├── database.py
+│   └── middleware.py
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── predictions/
+│
+├── models/
+│
+├── scripts/
+│   ├── generate_data.py
+│   ├── create_splits.py
+│   ├── eda.py
+│   ├── delay_analysis.py
+│   ├── load_database.py
+│   ├── export_features.py
+│   ├── export_features_v2.py
+│   ├── audit_sql_features.py
+│   ├── train_sql_models.py
+│   └── evaluate_festival_shift.py
+│
+├── src/
+│   ├── preprocessing.py
+│   ├── train.py
+│   ├── feature_importance.py
+│   ├── shap_analysis.py
+│   ├── train_sql_models.py
+│   └── shap_sql_analysis.py
+│
+├── sql/
+├── tests/
+├── docs/
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── README.md
+```
+
+## 13. Limitations
+
+- The dataset is synthetically generated and does not represent actual delivery-platform records.
+- Synthetic completion timestamps are derived from generated delivery and preparation durations.
+- The model's performance on real-world delivery data has not been established.
+- Historical features depend on the availability and correctness of completion events.
+- Festival distribution shift represents a controlled synthetic scenario.
+
+## 14. Future Improvements
+
+- Evaluate on real-world delivery datasets.
+- Explore online feature updates and streaming historical data.
+- Introduce automated model monitoring and drift detection.
+- Improve performance under festival-season distribution shifts.
+- Add a frontend dashboard for delivery-time predictions and explanations.
+
+## 15. Author
+
+**Kondapalli Aakash**
+
+B.Tech – Artificial Intelligence
+
+GitHub: [DEVIAAKASH007](https://github.com/DEVIAAKASH007)
+
+---
+
+*This project was developed as an end-to-end machine learning engineering project covering data generation, SQL feature engineering, model development, explainability, API development, database optimization, and containerized deployment.*
