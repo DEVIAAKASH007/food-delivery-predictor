@@ -45,7 +45,7 @@ df = pd.DataFrame({
 hour = df["order_timestamp"].dt.hour.to_numpy()
 month = df["order_timestamp"].dt.month.to_numpy()
 year = df["order_timestamp"].dt.year.to_numpy()
-day_of_week = df["order_timestamp"].dt.dayofweek.to_numpy()
+day_of_week = df["order_timestamp"].dt.day_of_week.to_numpy()
 day_of_month = df["order_timestamp"].dt.day.to_numpy()
 
 dates = df["order_timestamp"].dt.normalize()
