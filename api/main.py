@@ -1,8 +1,9 @@
 
+from pathlib import Path
+
 import joblib
 import pandas as pd
 
-from pathlib import Path
 from fastapi import FastAPI, HTTPException
 
 from api.schemas import DeliveryRequest, DeliveryResponse
@@ -10,27 +11,47 @@ from api.database import get_historical_features
 from api.middleware import request_logging_middleware
 
 
+# --------------------------------------------------
+# Application configuration
+# --------------------------------------------------
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-MODEL_PATH = (
-    BASE_DIR
-    / "models"
-    / "xgboost_sql_enhanced_v2.pkl"
-)
+MODEL_PATH = BASE_DIR / "models" / "xgboost_sql_enhanced_v2.pkl"
 
+MODEL_NAME = "XGBoost + SQL History"
 MODEL_VERSION = "2.0.0"
 
 
-# Load model
-model = joblib.load(MODEL_PATH)
-
+# --------------------------------------------------
+# Initialize FastAPI
+# --------------------------------------------------
 
 app = FastAPI(
     title="Food Delivery Time Prediction API",
-    description="Predicts food delivery time using XGBoost and PostgreSQL.",
+    description="Predicts food delivery time using machine learning and historical SQL features.",
     version=MODEL_VERSION
 )
 
+# Register request logging middleware
+app.middleware("http")(request_logging_middleware)
+
+
+# --------------------------------------------------
+# Load trained model
+# --------------------------------------------------
+
+try:
+    model = joblib.load(MODEL_PATH)
+    print("Model loaded successfully!")
+
+except Exception as e:
+    raise RuntimeError(f"Could not load model: {e}")
+
+
+# --------------------------------------------------
+# Health endpoint
+# --------------------------------------------------
 
 @app.get("/health")
 def health_check():
@@ -41,58 +62,80 @@ def health_check():
     }
 
 
+# --------------------------------------------------
+# Version endpoint
+# --------------------------------------------------
+
 @app.get("/version")
 def get_version():
 
     return {
-        "model_name": "XGBoost + SQL History",
-        "model_version": MODEL_VERSION
+        "model_name": MODEL_NAME,
+        "model_version": MODEL_VERSION,
+        "api_version": "1.0.0"
     }
 
 
+# --------------------------------------------------
+# Prediction endpoint
+# --------------------------------------------------
+
 @app.post("/predict", response_model=DeliveryResponse)
-def predict_delivery(request: DeliveryRequest):
+def predict_delivery_time(request: DeliveryRequest):
 
     try:
 
-        # Fetch historical features from PostgreSQL
-        history = get_historical_features(
+        # 1. Retrieve historical features from PostgreSQL
+
+        historical_features = get_historical_features(
             rider_id=request.rider_id,
             restaurant_id=request.restaurant_id,
             order_timestamp=request.order_timestamp
         )
 
-        # Combine request features and database features
-        input_data = request.model_dump(
-            exclude={
-                "rider_id",
-                "restaurant_id",
-                "order_timestamp"
-            }
-        )
+        # 2. Convert request into dictionary
 
-        input_data.update(history)
+        input_data = request.model_dump()
+
+        # 3. Automatically derive time-based features
+
+        order_timestamp = request.order_timestamp
+
+        input_data["order_hour"] = order_timestamp.hour
+        input_data["day_of_week"] = order_timestamp.weekday()
+        input_data["month"] = order_timestamp.month
+
+        # 4. Remove fields not required by ML model
+
+        input_data.pop("rider_id")
+        input_data.pop("restaurant_id")
+        input_data.pop("order_timestamp")
+
+        # 5. Add historical features
+
+        input_data.update(historical_features)
+
+        # 6. Convert into DataFrame
 
         input_df = pd.DataFrame([input_data])
 
-        # Predict
-        prediction = model.predict(input_df)
+        # 7. Generate prediction
+
+        prediction = model.predict(input_df)[0]
+
+        # 8. Return response
 
         return DeliveryResponse(
-            predicted_delivery_time_min=round(
-                float(prediction[0]), 2
-            ),
-            model_name="XGBoost + SQL History",
+            predicted_delivery_time_min=round(float(prediction), 2),
+            model_name=MODEL_NAME,
             model_version=MODEL_VERSION
         )
 
-    except Exception as exc:
+    except Exception as e:
+
+        print(f"Prediction error: {e}")
 
         raise HTTPException(
             status_code=500,
             detail="Prediction failed."
-        ) from exc
-        
-app.middleware("http")(
-    request_logging_middleware
-)
+        )
