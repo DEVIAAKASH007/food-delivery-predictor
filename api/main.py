@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 
 from api.schemas import DeliveryRequest, DeliveryResponse
 from api.database import get_historical_features
+from api.middleware import request_logging_middleware
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -91,3 +92,7 @@ def predict_delivery(request: DeliveryRequest):
             status_code=500,
             detail="Prediction failed."
         ) from exc
+        
+app.middleware("http")(
+    request_logging_middleware
+)
