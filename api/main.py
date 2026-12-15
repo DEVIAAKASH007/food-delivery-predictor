@@ -1,5 +1,7 @@
 
 from pathlib import Path
+import os
+import subprocess
 
 import joblib
 import pandas as pd
@@ -21,6 +23,40 @@ MODEL_PATH = BASE_DIR / "models" / "xgboost_sql_enhanced_v2.pkl"
 
 MODEL_NAME = "XGBoost + SQL History"
 MODEL_VERSION = "2.0.0"
+API_VERSION = "1.0.0"
+
+
+# --------------------------------------------------
+# Git commit SHA
+# --------------------------------------------------
+
+def get_git_commit_sha():
+    """
+    Retrieve the Git commit SHA.
+
+    Priority:
+    1. GIT_COMMIT_SHA environment variable (Docker/production)
+    2. Local Git repository
+    """
+
+    commit_sha = os.getenv("GIT_COMMIT_SHA")
+
+    if commit_sha:
+        return commit_sha
+
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=BASE_DIR,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        return result.stdout.strip()
+
+    except (subprocess.SubprocessError, FileNotFoundError):
+        return "unknown"
 
 
 # --------------------------------------------------
@@ -29,7 +65,10 @@ MODEL_VERSION = "2.0.0"
 
 app = FastAPI(
     title="Food Delivery Time Prediction API",
-    description="Predicts food delivery time using machine learning and historical SQL features.",
+    description=(
+        "Predicts food delivery time using machine learning "
+        "and historical SQL features."
+    ),
     version=MODEL_VERSION
 )
 
@@ -72,7 +111,8 @@ def get_version():
     return {
         "model_name": MODEL_NAME,
         "model_version": MODEL_VERSION,
-        "api_version": "1.0.0"
+        "api_version": API_VERSION,
+        "git_commit_sha": get_git_commit_sha()
     }
 
 

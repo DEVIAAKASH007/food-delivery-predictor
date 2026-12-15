@@ -1,7 +1,11 @@
 
 services:
   food-delivery-api:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-unknown}
+
     container_name: food-delivery-api
 
     ports:
@@ -13,5 +17,6 @@ services:
       DB_NAME: food_delivery_db
       DB_USER: claimwise
       DB_PASSWORD: ${DB_PASSWORD}
+      GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-unknown}
 
     restart: unless-stopped
