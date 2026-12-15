@@ -69,3 +69,25 @@ CREATE INDEX IF NOT EXISTS idx_history_restaurant_prep
 
 CREATE INDEX IF NOT EXISTS idx_history_rider_completed
     ON public.order_history_all (rider_id, delivery_completed_at DESC);
+
+-- API prediction log. Kept in the base schema so a fresh environment
+-- can run prediction and history endpoints before the API startup hook runs.
+CREATE TABLE IF NOT EXISTS public.prediction_history (
+    id BIGSERIAL PRIMARY KEY,
+    rider_id BIGINT NOT NULL,
+    restaurant_id BIGINT NOT NULL,
+    order_timestamp TIMESTAMP NOT NULL,
+    distance_km DOUBLE PRECISION,
+    rider_rating DOUBLE PRECISION,
+    active_orders INTEGER,
+    weather VARCHAR(50),
+    traffic_level VARCHAR(50),
+    vehicle_type VARCHAR(50),
+    city_zone VARCHAR(50),
+    festival_period SMALLINT,
+    predicted_delivery_time_min DOUBLE PRECISION NOT NULL,
+    model_name VARCHAR(100),
+    model_version VARCHAR(50),
+    request_data JSONB,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
