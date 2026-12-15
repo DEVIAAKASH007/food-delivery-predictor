@@ -131,6 +131,17 @@ This prevents the current order and subsequent orders from contributing to their
 
 The synthetic preparation completion timestamp assumes preparation starts at order placement. This assumption is documented as a dataset limitation.
 
+### 5.1 PostgreSQL Index Benchmark
+
+The isolated `delivery_benchmark` table was populated with exactly 500,000 records to measure two historical lookup queries. Before indexing, both queries used parallel sequential scans; after indexing, they used their intended composite indexes.
+
+| Query | Median before | Median after | Approximate speedup |
+|---|---:|---:|---:|
+| Latest 20 rider deliveries | 31.711 ms | 0.083 ms | 382.1× |
+| Latest 20 restaurant preparations | 37.097 ms | 0.087 ms | 426.4× |
+
+These timings are from three measured runs per query and phase after warm-up in the local PostgreSQL benchmark environment. See [Database Performance](docs/DATABASE_PERFORMANCE.md) for the run-level results and limitations.
+
 ## 6. Machine Learning Models
 
 The project compares:
@@ -305,31 +316,49 @@ pip install -r requirements.txt
 
 ### Configure Environment Variables
 
-Create a `.env` file in the project root:
+Copy the safe example file and set a strong local password:
 
-```env
-DB_HOST=localhost
-DB_PORT=5433
-DB_NAME=food_delivery_db
-DB_USER=your_database_user
-DB_PASSWORD=your_database_password
+```powershell
+Copy-Item .env.example .env
 ```
 
-Never commit `.env` or database credentials.
+Edit `.env` and replace `DB_PASSWORD`. Do not commit `.env`.
 
-### Start PostgreSQL
+The Compose PostgreSQL service is published on host port `5434` to avoid colliding with an existing local PostgreSQL instance on port `5433`. Host-side Python scripts use `localhost:5434`; the API container connects to the Compose database using the internal hostname `postgres:5432`.
 
-Start the PostgreSQL container using your configured Docker setup.
+### Start PostgreSQL and the API
 
-```bash
-docker compose up -d
-```
-
-Check running containers:
+On the first run, Docker initializes the database from `sql/schema.sql`:
 
 ```bash
+$env:GIT_COMMIT_SHA = (git rev-parse HEAD)
+docker compose up -d --build
 docker compose ps
 ```
+
+The PostgreSQL data is stored in the named Docker volume `food_delivery_postgres_data`. The initialization schema runs only when that volume is first created.
+
+### Generate and Load the Development Data
+
+Run these commands from the repository root in an activated Python environment:
+
+```bash
+python scripts/generate_data.py
+python scripts/create_splits.py
+python scripts/load_database.py
+python scripts/load_validation_database.py
+python scripts/build_order_history.py
+```
+
+The history-building script combines only the 350,000 training and 75,000 validation records. It does not load the sealed test set into the initial historical feature store.
+
+To populate and benchmark the isolated 500,000-row performance table, run:
+
+```bash
+python scripts/benchmark_database_500k.py
+```
+
+This writes the actual before/after `EXPLAIN ANALYZE` output to `docs/benchmark_500k_explain_analyze.txt`. Review the generated plans and commit that output after the run. Do not present the previous 350K timings as 500K benchmark results.
 
 ### Run the API
 
@@ -359,6 +388,18 @@ The frontend will be available at:
 http://localhost:5173
 ```
 
+## Documentation
+
+- [System Architecture](docs/architecture.md)
+- [API Reference](docs/API.md)
+- [Model Evaluation and Error Analysis](docs/evaluation.md)
+- [Runbook](docs/runbook.md)
+- [Database Design and Data Model](docs/data_model.md)
+- [Database Performance and 500K-Row Benchmark](docs/DATABASE_PERFORMANCE.md)
+- [Operations Recommendations](docs/operations_recommendations.md)
+- [Data Generation and Split Details](DATA.md)
+- [AI Usage Disclosure](AI_USAGE.md)
+
 ## 12. Project Structure
 
 ```text
@@ -383,6 +424,9 @@ food-delivery-predictor/
 │   ├── eda.py
 │   ├── delay_analysis.py
 │   ├── load_database.py
+│   ├── load_validation_database.py
+│   ├── build_order_history.py
+│   ├── benchmark_database_500k.py
 │   ├── export_features.py
 │   ├── export_features_v2.py
 │   ├── audit_sql_features.py
@@ -404,8 +448,15 @@ food-delivery-predictor/
 │       └── services/
 │
 ├── sql/
+│   └── schema.sql
 ├── tests/
 ├── docs/
+│   ├── architecture.md
+│   ├── API.md
+│   ├── evaluation.md
+│   ├── runbook.md
+│   ├── data_model.md
+│   └── DATABASE_PERFORMANCE.md
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt

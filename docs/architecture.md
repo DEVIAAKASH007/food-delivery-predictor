@@ -122,9 +122,12 @@ The prediction endpoint:
 The application is containerized using Docker.
 
 - Dockerfile defines the Python application environment.
-- Docker Compose starts the prediction API.
-- PostgreSQL runs in a separate container.
-- Environment variables provide database connection settings.
+- Docker Compose starts PostgreSQL 16 and the prediction API as separate services.
+- PostgreSQL data persists in the named `food_delivery_postgres_data` volume.
+- The API waits for the PostgreSQL health check and connects through the Compose service name `postgres` on port `5432`.
+- Host-side scripts connect through `localhost:5434` by default to avoid colliding with a separate local PostgreSQL instance.
+- The first PostgreSQL initialization mounts and applies `sql/schema.sql`.
+- Environment variables provide database connection settings; `.env.example` contains placeholders, not credentials.
 
 The API is exposed on port `8000`.
 
@@ -158,3 +161,9 @@ The API is exposed on port `8000`.
 The project uses synthetic data and simplified operational assumptions. Historical completion timestamps are derived from generated durations rather than observed real-world events.
 
 Consequently, the architecture demonstrates an end-to-end prediction workflow, but real-world deployment would require integration with actual restaurant, rider, traffic and delivery event systems.
+
+## 12. Reproducible database bootstrap
+
+From a fresh clone, copy `.env.example` to `.env`, set a local password, and run `docker compose up -d --build`. Generate and split the synthetic dataset, load the training and validation tables, then run `scripts/build_order_history.py` to populate the initial 425,000-event historical store. The sealed test set remains separate and is replayed chronologically by the festival-shift evaluator.
+
+The independent 500,000-row benchmark copy is populated and measured with `scripts/benchmark_database_500k.py`; it is not a source of model features.

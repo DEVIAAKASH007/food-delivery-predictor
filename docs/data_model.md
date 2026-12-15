@@ -79,9 +79,9 @@ The exported validation feature CSV contains the same 15 columns as the training
 
 ### 2.6 delivery_benchmark
 
-A separate 500,000-row table used for database indexing and query performance experiments.
+A separate 500,000-row table populated by `scripts/benchmark_database_500k.py` for index and query-plan experiments.
 
-It is not used for machine learning training or evaluation.
+It is not used for machine learning training, API features or sealed-test evaluation. Its timings must be generated on the actual PostgreSQL instance and are recorded in `docs/benchmark_500k_explain_analyze.txt`.
 
 ## 3. Data Constraints
 
@@ -177,3 +177,20 @@ These are individual observed runs and may vary with database cache state and sy
 - Completion timestamps are derived rather than observed.
 - Rider and restaurant identifiers do not represent persistent real-world assignment patterns.
 - Historical feature quality depends on the synthetic event-time assumptions.
+
+## 10. Data-layer adaptation
+
+The schema stores synthetic `delivery_completed_at` and `prep_completed_at` event timestamps in addition to the original order attributes. The loading scripts populate these fields from the documented synthetic timing assumptions. Composite indexes support a new access pattern: retrieve the latest completed events for a rider or restaurant ordered by completion time. The benchmark-only copy allows this access pattern to be evaluated at 500,000 rows without changing the production feature source.
+
+## 11. Reproducible schema and loading
+
+The initial schema is in `sql/schema.sql` and is mounted into the Compose PostgreSQL container during first-time database initialization.
+
+The loading workflow is:
+
+1. `scripts/load_database.py` loads the 350,000 training orders and derives synthetic completion timestamps.
+2. `scripts/load_validation_database.py` loads the 75,000 validation orders and derives the same timestamp fields.
+3. `scripts/build_order_history.py` rebuilds `order_history_all` from training and validation only, verifying 425,000 unique order IDs.
+4. `scripts/benchmark_database_500k.py` loads all 500,000 raw rows into the isolated benchmark table.
+
+The sealed test CSV is intentionally not loaded into `order_history_all`.

@@ -4,10 +4,15 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 from unittest.mock import patch
-client = TestClient(app)
 
 
-def test_health_endpoint():
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_health_endpoint(client):
     response = client.get("/health")
 
     assert response.status_code == 200
@@ -15,14 +20,14 @@ def test_health_endpoint():
     assert response.json()["model_loaded"] is True
 
 
-def test_version_endpoint():
+def test_version_endpoint(client):
     response = client.get("/version")
 
     assert response.status_code == 200
     assert response.json()["model_version"] == "2.0.0"
 
 
-def test_prediction_endpoint():
+def test_prediction_endpoint(client):
     payload = {
         "rider_id": 105,
         "restaurant_id": 205,
@@ -50,7 +55,7 @@ def test_prediction_endpoint():
     assert result["model_name"] == "XGBoost + SQL History"
 
 
-def test_invalid_prediction_input():
+def test_invalid_prediction_input(client):
     payload = {
         "rider_id": 105,
         "restaurant_id": 205,
@@ -71,7 +76,7 @@ def test_invalid_prediction_input():
     response = client.post("/predict", json=payload)
 
     assert response.status_code == 422
-def test_prediction_database_failure():
+def test_prediction_database_failure(client):
 
     payload = {
         "rider_id": 105,

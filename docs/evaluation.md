@@ -121,27 +121,28 @@ No ordinary-festival test group was available because the remaining festival win
 
 ## 7. Database Index Performance
 
-Indexes were evaluated using PostgreSQL `EXPLAIN ANALYZE`.
+A separate PostgreSQL benchmark was executed against the isolated `delivery_benchmark` table containing exactly 500,000 rows. This table is used only for index benchmarking; it is not the source for model training, API features or sealed-test replay.
 
-### Rider Historical Query
+### Query plans
 
-| Configuration | Execution Time |
-|---|---:|
-| With indexes | 5.809 ms |
-| Without indexes | 46.915 ms |
+- Before adding the composite indexes, all three measured runs for both queries used a `Parallel Seq Scan`.
+- After adding the indexes, all three rider-query runs used `idx_benchmark_rider_completed`, and all three restaurant-query runs used `idx_benchmark_restaurant_prep_completed`.
+- The indexed plans used `Index Scan` and returned the latest 20 matching records.
 
-Observed reduction: approximately 87.62%.
+### 500K-row measured execution times
 
-### Restaurant Historical Query
+Times are in milliseconds. Comparisons use the median of three measured runs after the benchmark warm-up.
 
-| Configuration | Execution Time |
-|---|---:|
-| With indexes | 9.623 ms |
-| Without indexes | 33.895 ms |
+| Query | Before indexes: runs 1 / 2 / 3 | Before median | After indexes: runs 1 / 2 / 3 | After median |
+|---|---:|---:|---:|---:|
+| Latest 20 rider deliveries | 29.751 / 34.791 / 31.711 | **31.711** | 0.084 / 0.083 / 0.078 | **0.083** |
+| Latest 20 restaurant preparations | 35.496 / 37.097 / 41.468 | **37.097** | 0.097 / 0.087 / 0.075 | **0.087** |
 
-Observed reduction: approximately 71.61%.
+The median execution-time improvements are approximately **382.1×** for the rider lookup and **426.4×** for the restaurant lookup (about 99.74% and 99.77% lower execution time, respectively).
 
-These are observed query-plan timings from individual runs. Execution time can vary with caching, database load and parallel execution.
+These are measured results from the project's seeded synthetic benchmark and local PostgreSQL environment. They demonstrate the behavior of these two query patterns under this setup; they should not be generalized as guaranteed production speedups.
+
+The complete `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` output is generated at `docs/benchmark_500k_explain_analyze.txt`. See [Database Performance](DATABASE_PERFORMANCE.md) for benchmark design and reproduction steps.
 
 ## 8. Business Recommendations
 

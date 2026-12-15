@@ -1,75 +1,86 @@
-
 import os
+from io import StringIO
+from pathlib import Path
+
 import pandas as pd
 import psycopg2
-from io import StringIO
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = BASE_DIR / "data" / "processed" / "validation.csv"
+load_dotenv(BASE_DIR / ".env")
 
-def load_validation_data():
-    conn = psycopg2.connect(
-        host=os.getenv("DB_HOST"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD")
+
+def get_connection():
+    required = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
+    missing = [key for key in required if not os.getenv(key)]
+    if missing:
+        raise RuntimeError(f"Missing database environment variables: {missing}")
+    return psycopg2.connect(
+        host=os.environ["DB_HOST"], port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"], user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
     )
 
-    df = pd.read_csv("data/processed/validation.csv")
+
+def main():
+    if not DATA_PATH.exists():
+        raise FileNotFoundError(
+            f"{DATA_PATH} not found. Run generate_data.py and create_splits.py first."
+        )
+
+    frame = pd.read_csv(DATA_PATH)
+    frame["order_timestamp"] = pd.to_datetime(frame["order_timestamp"])
+    frame["delivery_completed_at"] = (
+        frame["order_timestamp"]
+        + pd.to_timedelta(frame["actual_delivery_time_min"], unit="m")
+    )
+    frame["prep_completed_at"] = (
+        frame["order_timestamp"]
+        + pd.to_timedelta(frame["prep_time_min"], unit="m")
+    )
 
     columns = [
-        "order_id",
-        "order_timestamp",
-        "festival_period",
-        "distance_km",
-        "weather",
-        "traffic_level",
-        "prep_time_min",
-        "rider_rating",
-        "active_orders",
-        "vehicle_type",
-        "city_zone",
-        "restaurant_id",
-        "rider_id",
-        "actual_delivery_time_min"
+        "order_id", "order_timestamp", "festival_period", "distance_km",
+        "weather", "traffic_level", "prep_time_min", "rider_rating",
+        "active_orders", "vehicle_type", "city_zone", "restaurant_id",
+        "rider_id", "actual_delivery_time_min", "delivery_completed_at",
+        "prep_completed_at",
     ]
-
     buffer = StringIO()
-    df[columns].to_csv(
-        buffer,
-        index=False,
-        header=False,
-        na_rep="\\N"
+    frame[columns].to_csv(
+        buffer, index=False, header=False, na_rep="\\N",
+        date_format="%Y-%m-%d %H:%M:%S.%f"
     )
     buffer.seek(0)
 
+    conn = get_connection()
     try:
-        with conn.cursor() as cursor:
-            cursor.copy_expert(
-                """
-                COPY public.validation_orders (
-                    order_id, order_timestamp, festival_period,
-                    distance_km, weather, traffic_level,
-                    prep_time_min, rider_rating, active_orders,
-                    vehicle_type, city_zone, restaurant_id,
-                    rider_id, actual_delivery_time_min
-                )
-                FROM STDIN WITH (FORMAT CSV, NULL '\\N')
-                """,
-                buffer
+        with conn.cursor() as cur:
+            cur.execute("TRUNCATE TABLE public.validation_orders;")
+            cur.copy_expert(
+                """COPY public.validation_orders (
+                    order_id, order_timestamp, festival_period, distance_km,
+                    weather, traffic_level, prep_time_min, rider_rating,
+                    active_orders, vehicle_type, city_zone, restaurant_id,
+                    rider_id, actual_delivery_time_min, delivery_completed_at,
+                    prep_completed_at
+                ) FROM STDIN WITH (FORMAT CSV, NULL '\\N')""",
+                buffer,
             )
-
+            cur.execute("ANALYZE public.validation_orders;")
+            cur.execute("SELECT COUNT(*) FROM public.validation_orders;")
+            loaded = cur.fetchone()[0]
+            if loaded != 75_000:
+                raise RuntimeError(f"Expected 75,000 validation rows; loaded {loaded:,}.")
         conn.commit()
-        print("Validation data loaded successfully!")
-        print("Rows loaded:", len(df))
-
+        print(f"Loaded {loaded:,} validation rows into validation_orders.")
     except Exception:
         conn.rollback()
         raise
-
     finally:
         conn.close()
 
+
 if __name__ == "__main__":
-    load_validation_data()
+    main()
