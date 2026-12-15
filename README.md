@@ -379,7 +379,10 @@ http://localhost:5173
 
 ## Documentation
 
-- [System Architecture](docs/architecture.md)\n- [API Reference](docs/API.md)\n- [Model Evaluation and Error Analysis](docs/evaluation.md)\n- [Runbook](docs/runbook.md)
+- [System Architecture](docs/architecture.md)
+- [API Reference](docs/API.md)
+- [Model Evaluation and Error Analysis](docs/evaluation.md)
+- [Runbook](docs/runbook.md)
 - [Database Design and Data Model](docs/data_model.md)
 - [Database Performance and 500K-Row Benchmark](docs/DATABASE_PERFORMANCE.md)
 - [Operations Recommendations](docs/operations_recommendations.md)
@@ -409,7 +412,10 @@ food-delivery-predictor/
 │   ├── create_splits.py
 │   ├── eda.py
 │   ├── delay_analysis.py
-│   ├── load_database.py\n│   ├── load_validation_database.py\n│   ├── build_order_history.py\n│   ├── benchmark_database_500k.py
+│   ├── load_database.py
+│   ├── load_validation_database.py
+│   ├── build_order_history.py
+│   ├── benchmark_database_500k.py
 │   ├── export_features.py
 │   ├── export_features_v2.py
 │   ├── audit_sql_features.py
@@ -434,7 +440,10 @@ food-delivery-predictor/
 │   └── schema.sql
 ├── tests/
 ├── docs/
-│   ├── architecture.md\n│   ├── API.md\n│   ├── evaluation.md\n│   ├── runbook.md
+│   ├── architecture.md
+│   ├── API.md
+│   ├── evaluation.md
+│   ├── runbook.md
 │   ├── data_model.md
 │   └── DATABASE_PERFORMANCE.md
 ├── Dockerfile
