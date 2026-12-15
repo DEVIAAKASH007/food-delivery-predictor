@@ -55,7 +55,7 @@ def get_historical_features(
                         COUNT(*) AS previous_delivery_count
                     FROM (
                         SELECT actual_delivery_time_min
-                        FROM public.delivery_orders
+                        FROM public.order_history_all
                         WHERE rider_id = %s
                           AND delivery_completed_at < %s
                         ORDER BY delivery_completed_at DESC
@@ -70,7 +70,7 @@ def get_historical_features(
                         COUNT(*) AS previous_prep_count
                     FROM (
                         SELECT prep_time_min
-                        FROM public.delivery_orders
+                        FROM public.order_history_all
                         WHERE restaurant_id = %s
                           AND prep_completed_at < %s
                         ORDER BY prep_completed_at DESC
