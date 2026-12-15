@@ -320,6 +320,7 @@ The Compose PostgreSQL service is published on host port `5434` to avoid collidi
 On the first run, Docker initializes the database from `sql/schema.sql`:
 
 ```bash
+$env:GIT_COMMIT_SHA = (git rev-parse HEAD)
 docker compose up -d --build
 docker compose ps
 ```
@@ -381,6 +382,7 @@ http://localhost:5173
 - [System Architecture](docs/architecture.md)
 - [Database Design and Data Model](docs/data_model.md)
 - [Database Performance and 500K-Row Benchmark](docs/DATABASE_PERFORMANCE.md)
+- [Operations Recommendations](docs/operations_recommendations.md)
 - [Data Generation and Split Details](DATA.md)
 - [AI Usage Disclosure](AI_USAGE.md)
 
