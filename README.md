@@ -19,6 +19,8 @@ The application is deployed on Render with a React frontend, FastAPI backend, XG
 
 ## 📸 Project Screenshots
 
+## 📸 Project Screenshots
+
 ![Screenshot 1](dash.png)
 
 ![Screenshot 2](delevarypredction.png)
@@ -26,18 +28,6 @@ The application is deployed on Render with a React frontend, FastAPI backend, XG
 ![Screenshot 3](ananysis.png)
 
 ![Screenshot 4](history.png)
-
-### Dashboard Overview
-![DeliveryAI dashboard overview]("C:\Users\aakas\OneDrive\Pictures\Screenshots\Screenshot 2026-12-15 172202.png")
-
-### Delivery Time Prediction
-![Delivery time prediction form](screenshots/02-predict-delivery.webp)
-
-### Analytics Dashboard
-![DeliveryAI analytics dashboard](screenshots/03-analytics.webp)
-
-### Prediction History
-![Saved delivery predictions](screenshots/04-prediction-history.webp)
 
 ## 1. Project Overview
 
