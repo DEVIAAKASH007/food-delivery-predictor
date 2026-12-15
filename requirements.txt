@@ -14,3 +14,4 @@ SQLAlchemy==2.1.10
 matplotlib==3.11.2
 seaborn==0.13.2
 pytest==9.2.0
+httpx2==2.18.1
