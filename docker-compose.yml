@@ -1,22 +1,43 @@
-
 services:
+  postgres:
+    image: postgres:16
+    container_name: food-delivery-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-food_delivery_db}
+      POSTGRES_USER: ${DB_USER:-claimwise}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
+    ports:
+      # 5434 avoids colliding with the earlier local PostgreSQL container on 5433.
+      - "${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      - food_delivery_postgres_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-claimwise} -d ${DB_NAME:-food_delivery_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
   food-delivery-api:
     build:
       context: .
       args:
         GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-unknown}
-
     container_name: food-delivery-api
-
     ports:
       - "8000:8000"
-
     environment:
-      DB_HOST: host.docker.internal
-      DB_PORT: 5433
-      DB_NAME: food_delivery_db
-      DB_USER: claimwise
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-food_delivery_db}
+      DB_USER: ${DB_USER:-claimwise}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
       GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-unknown}
-
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  food_delivery_postgres_data:
