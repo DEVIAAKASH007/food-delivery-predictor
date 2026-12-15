@@ -1,0 +1,4 @@
+vehicle_type,count,mean,median,std
+Bicycle,52813,48.25,44.05,23.64
+Scooter,157657,39.83,36.81,18.41
+Bike,139530,38.73,35.85,17.81
