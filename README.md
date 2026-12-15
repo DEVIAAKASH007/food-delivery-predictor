@@ -15,6 +15,20 @@ An end-to-end Machine Learning system that predicts food delivery time using ord
 
 The application is deployed on Render with a React frontend, FastAPI backend, XGBoost model, and PostgreSQL database. The free-tier backend may take a short time to wake up after a period of inactivity.
 
+## Application Screenshots
+
+### Dashboard Overview
+![DeliveryAI dashboard overview](screenshots/01-dashboard.webp)
+
+### Delivery Time Prediction
+![Delivery time prediction form](screenshots/02-predict-delivery.webp)
+
+### Analytics Dashboard
+![DeliveryAI analytics dashboard](screenshots/03-analytics.webp)
+
+### Prediction History
+![Saved delivery predictions](screenshots/04-prediction-history.webp)
+
 ## 1. Project Overview
 
 Food delivery platforms need accurate delivery-time estimates to improve customer experience and delivery operations.
