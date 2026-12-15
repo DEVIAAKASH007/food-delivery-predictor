@@ -178,7 +178,7 @@ These are individual observed runs and may vary with database cache state and sy
 - Rider and restaurant identifiers do not represent persistent real-world assignment patterns.
 - Historical feature quality depends on the synthetic event-time assumptions.
 
-## 10. Reproducible schema and loading
+## 10. Data-layer adaptation\n\nThe schema stores synthetic `delivery_completed_at` and `prep_completed_at` event timestamps in addition to the original order attributes. The loading scripts populate these fields from the documented synthetic timing assumptions. Composite indexes support a new access pattern: retrieve the latest completed events for a rider or restaurant ordered by completion time. The benchmark-only copy allows this access pattern to be evaluated at 500,000 rows without changing the production feature source.\n\n## 11. Reproducible schema and loading
 
 The initial schema is in `sql/schema.sql` and is mounted into the Compose PostgreSQL container during first-time database initialization.
 
