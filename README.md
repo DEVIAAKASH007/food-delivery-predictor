@@ -420,18 +420,16 @@ Render deployment configuration is provided in [`render.yaml`](render.yaml). See
 ## 📸 Project Screenshots
 
 ### 1. Dashboard Overview
-![Dashboard Overview](./screenshots/01-dashboard.webp)
+![Dashboard](./screenshots/01-dashboard.png)
 
 ### 2. Delivery Time Prediction
-![Delivery Time Prediction](./screenshots/02-predict-delivery.webp)
+![Prediction](./screenshots/02-predict-delivery.png)
 
 ### 3. Analytics Dashboard
-![Analytics Dashboard](./screenshots/03-analytics.webp)
+![Analytics](./screenshots/03-analytics.png)
 
 ### 4. Prediction History
-![Prediction History](./screenshots/04-prediction-history.webp)
-
-
+![History](./screenshots/04-prediction-history.png)
 ## Documentation
 
 - [System Architecture](docs/architecture.md)
