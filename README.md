@@ -2,6 +2,19 @@
 
 An end-to-end Machine Learning system that predicts food delivery time using order information, traffic, weather, rider workload, and historical delivery patterns.
 
+## Live Demo
+
+**[Open the Food Delivery Predictor application](https://food-delivery-predictor-aakash-web.onrender.com)**
+
+| Resource | Link |
+|---|---|
+| Live application | https://food-delivery-predictor-aakash-web.onrender.com |
+| Backend API | https://food-delivery-predictor-aakash-api.onrender.com |
+| API health check | https://food-delivery-predictor-aakash-api.onrender.com/health |
+| Interactive API documentation | https://food-delivery-predictor-aakash-api.onrender.com/docs |
+
+The application is deployed on Render with a React frontend, FastAPI backend, XGBoost model, and PostgreSQL database. The free-tier backend may take a short time to wake up after a period of inactivity.
+
 ## 1. Project Overview
 
 Food delivery platforms need accurate delivery-time estimates to improve customer experience and delivery operations.
@@ -280,7 +293,7 @@ The FastAPI service exposes:
 | `/history` | GET | Retrieve prediction history |
 | `/analytics` | GET | Retrieve prediction analytics |
 
-Interactive API documentation is available at:
+For the deployed API, use the [live interactive API documentation](https://food-delivery-predictor-aakash-api.onrender.com/docs). For local development, the documentation is available at:
 
 ```text
 http://localhost:8000/docs
@@ -390,7 +403,14 @@ http://localhost:5173
 
 ## Deployment
 
-Render deployment configuration is provided in [`render.yaml`](render.yaml). See the [Render deployment guide](docs/deployment_render.md) to create the hosted frontend, API and PostgreSQL database. The hosted free-tier database is a small synthetic demo database; the full training/evaluation history and benchmark remain reproducible locally.
+The project is deployed on Render:
+
+- **[Live application](https://food-delivery-predictor-aakash-web.onrender.com)**
+- [Backend API](https://food-delivery-predictor-aakash-api.onrender.com)
+- [API health check](https://food-delivery-predictor-aakash-api.onrender.com/health)
+- [Interactive API documentation](https://food-delivery-predictor-aakash-api.onrender.com/docs)
+
+Render deployment configuration is provided in [`render.yaml`](render.yaml). See the [Render deployment guide](docs/deployment_render.md) for deployment details. The hosted free-tier database is a small synthetic demo database; the full training/evaluation history and benchmark remain reproducible locally.
 
 ## Documentation
 
