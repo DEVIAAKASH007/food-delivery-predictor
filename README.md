@@ -19,21 +19,6 @@ The application is deployed on Render with a React frontend, FastAPI backend, XG
 
 
 
-# 📸 Project Screenshots
-
-The following screenshots demonstrate the application's interface and functionality.
-
-## 1. Dashboard
-![Dashboard](./dash.png)
-
-## 2. Delivery Time Prediction
-![Delivery Time Prediction](./delevarypredction.png)
-
-## 3. Analytics Dashboard
-![Analytics Dashboard](./ananysis.png)
-
-## 4. Prediction History
-![Prediction History](./history.png)
 
 ## 1. Project Overview
 
@@ -431,6 +416,21 @@ The project is deployed on Render:
 - [Interactive API documentation](https://food-delivery-predictor-aakash-api.onrender.com/docs)
 
 Render deployment configuration is provided in [`render.yaml`](render.yaml). See the [Render deployment guide](docs/deployment_render.md) for deployment details. The hosted free-tier database is a small synthetic demo database; the full training/evaluation history and benchmark remain reproducible locally.
+
+## 📸 Project Screenshots
+
+### 1. Dashboard Overview
+![Dashboard Overview](./screenshots/01-dashboard.webp)
+
+### 2. Delivery Time Prediction
+![Delivery Time Prediction](./screenshots/02-predict-delivery.webp)
+
+### 3. Analytics Dashboard
+![Analytics Dashboard](./screenshots/03-analytics.webp)
+
+### 4. Prediction History
+![Prediction History](./screenshots/04-prediction-history.webp)
+
 
 ## Documentation
 
