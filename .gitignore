@@ -9,3 +9,5 @@ data/predictions/*.csv
 .ipynb_checkpoints/
 data/processed/*.csv
 data/raw/*.csv
+# Runtime logs
+api.log
