@@ -388,6 +388,10 @@ The frontend will be available at:
 http://localhost:5173
 ```
 
+## Deployment
+
+Render deployment configuration is provided in [`render.yaml`](render.yaml). See the [Render deployment guide](docs/deployment_render.md) to create the hosted frontend, API and PostgreSQL database. The hosted free-tier database is a small synthetic demo database; the full training/evaluation history and benchmark remain reproducible locally.
+
 ## Documentation
 
 - [System Architecture](docs/architecture.md)
