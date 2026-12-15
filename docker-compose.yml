@@ -1,0 +1,17 @@
+
+services:
+  food-delivery-api:
+    build: .
+    container_name: food-delivery-api
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: 5433
+      DB_NAME: food_delivery_db
+      DB_USER: claimwise
+      DB_PASSWORD: ${DB_PASSWORD}
+
+    restart: unless-stopped
