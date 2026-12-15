@@ -131,6 +131,17 @@ This prevents the current order and subsequent orders from contributing to their
 
 The synthetic preparation completion timestamp assumes preparation starts at order placement. This assumption is documented as a dataset limitation.
 
+### 5.1 PostgreSQL Index Benchmark
+
+The isolated `delivery_benchmark` table was populated with exactly 500,000 records to measure two historical lookup queries. Before indexing, both queries used parallel sequential scans; after indexing, they used their intended composite indexes.
+
+| Query | Median before | Median after | Approximate speedup |
+|---|---:|---:|---:|
+| Latest 20 rider deliveries | 31.711 ms | 0.083 ms | 382.1× |
+| Latest 20 restaurant preparations | 37.097 ms | 0.087 ms | 426.4× |
+
+These timings are from three measured runs per query and phase after warm-up in the local PostgreSQL benchmark environment. See [Database Performance](docs/DATABASE_PERFORMANCE.md) for the run-level results and limitations.
+
 ## 6. Machine Learning Models
 
 The project compares:
