@@ -2,19 +2,30 @@
 from pathlib import Path
 import os
 import subprocess
+import traceback
+import logging
 
 import joblib
 import pandas as pd
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.schemas import DeliveryRequest, DeliveryResponse
-from api.database import get_historical_features
+
+from api.database import (
+    get_historical_features,
+    create_prediction_history_table,
+    save_prediction,
+    get_prediction_history,
+    get_prediction_analytics
+)
+
 from api.middleware import request_logging_middleware
 
 
 # --------------------------------------------------
-# Application configuration
+# Application Configuration
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,17 +38,22 @@ API_VERSION = "1.0.0"
 
 
 # --------------------------------------------------
-# Git commit SHA
+# Logging Configuration
+# --------------------------------------------------
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+
+# --------------------------------------------------
+# Git Commit SHA
 # --------------------------------------------------
 
 def get_git_commit_sha():
-    """
-    Retrieve the Git commit SHA.
-
-    Priority:
-    1. GIT_COMMIT_SHA environment variable (Docker/production)
-    2. Local Git repository
-    """
 
     commit_sha = os.getenv("GIT_COMMIT_SHA")
 
@@ -69,27 +85,69 @@ app = FastAPI(
         "Predicts food delivery time using machine learning "
         "and historical SQL features."
     ),
-    version=MODEL_VERSION
+    version=API_VERSION
 )
 
-# Register request logging middleware
+
+# --------------------------------------------------
+# Request Logging Middleware
+# --------------------------------------------------
+
 app.middleware("http")(request_logging_middleware)
 
 
 # --------------------------------------------------
-# Load trained model
+# CORS Configuration
+# --------------------------------------------------
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+# --------------------------------------------------
+# Load Trained Model
 # --------------------------------------------------
 
 try:
     model = joblib.load(MODEL_PATH)
-    print("Model loaded successfully!")
+    logger.info("Model loaded successfully!")
 
 except Exception as e:
+    logger.exception("Could not load model")
     raise RuntimeError(f"Could not load model: {e}")
 
 
 # --------------------------------------------------
-# Health endpoint
+# Initialize Prediction History Table
+# --------------------------------------------------
+
+@app.on_event("startup")
+def initialize_database():
+
+    try:
+        create_prediction_history_table()
+
+        logger.info(
+            "Prediction history table initialized successfully!"
+        )
+
+    except Exception:
+        logger.exception(
+            "Failed to initialize prediction history table"
+        )
+        raise
+
+
+# --------------------------------------------------
+# Health Endpoint
 # --------------------------------------------------
 
 @app.get("/health")
@@ -102,7 +160,7 @@ def health_check():
 
 
 # --------------------------------------------------
-# Version endpoint
+# Version Endpoint
 # --------------------------------------------------
 
 @app.get("/version")
@@ -117,7 +175,7 @@ def get_version():
 
 
 # --------------------------------------------------
-# Prediction endpoint
+# Prediction Endpoint
 # --------------------------------------------------
 
 @app.post("/predict", response_model=DeliveryResponse)
@@ -125,7 +183,9 @@ def predict_delivery_time(request: DeliveryRequest):
 
     try:
 
-        # 1. Retrieve historical features from PostgreSQL
+        logger.info("Received delivery prediction request")
+
+        # 1. Retrieve historical SQL features
 
         historical_features = get_historical_features(
             rider_id=request.rider_id,
@@ -133,11 +193,13 @@ def predict_delivery_time(request: DeliveryRequest):
             order_timestamp=request.order_timestamp
         )
 
+        logger.info("Historical features retrieved successfully")
+
         # 2. Convert request into dictionary
 
         input_data = request.model_dump()
 
-        # 3. Automatically derive time-based features
+        # 3. Derive time-based features
 
         order_timestamp = request.order_timestamp
 
@@ -155,27 +217,136 @@ def predict_delivery_time(request: DeliveryRequest):
 
         input_data.update(historical_features)
 
-        # 6. Convert into DataFrame
+        # 6. Create DataFrame
 
         input_df = pd.DataFrame([input_data])
 
+        logger.info(
+            "Prediction input features: %s",
+            list(input_df.columns)
+        )
+
         # 7. Generate prediction
 
-        prediction = model.predict(input_df)[0]
+        prediction = float(model.predict(input_df)[0])
 
-        # 8. Return response
+        logger.info(
+            "Prediction generated successfully: %.2f minutes",
+            prediction
+        )
+
+        # 8. Save prediction in PostgreSQL
+
+        prediction_id = save_prediction(
+            request=request,
+            prediction=prediction,
+            model_name=MODEL_NAME,
+            model_version=MODEL_VERSION
+        )
+
+        logger.info(
+            "Prediction saved successfully. ID: %s",
+            prediction_id
+        )
+
+        # 9. Return response
 
         return DeliveryResponse(
-            predicted_delivery_time_min=round(float(prediction), 2),
+            predicted_delivery_time_min=round(prediction, 2),
             model_name=MODEL_NAME,
             model_version=MODEL_VERSION
         )
 
     except Exception as e:
 
-        print(f"Prediction error: {e}")
+        logger.error(
+            "Prediction failed: %s",
+            repr(e)
+        )
+
+        logger.error(traceback.format_exc())
 
         raise HTTPException(
             status_code=500,
             detail="Prediction failed."
+        )
+
+
+# --------------------------------------------------
+# Prediction History Endpoint
+# --------------------------------------------------
+
+@app.get("/history")
+def prediction_history(limit: int = 50):
+
+    try:
+
+        if limit < 1 or limit > 100:
+            raise HTTPException(
+                status_code=400,
+                detail="Limit must be between 1 and 100."
+            )
+
+        records = get_prediction_history(limit)
+
+        # Convert datetime objects into JSON strings
+
+        for record in records:
+
+            if record.get("order_timestamp"):
+                record["order_timestamp"] = (
+                    record["order_timestamp"].isoformat()
+                )
+
+            if record.get("created_at"):
+                record["created_at"] = (
+                    record["created_at"].isoformat()
+                )
+
+        return {
+            "total": len(records),
+            "predictions": records
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+
+        logger.exception(
+            "Failed to retrieve prediction history"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not retrieve prediction history."
+        )
+
+
+# --------------------------------------------------
+# Analytics Endpoint
+# --------------------------------------------------
+
+@app.get("/analytics")
+def prediction_analytics():
+
+    try:
+
+        logger.info("Received analytics request")
+
+        analytics = get_prediction_analytics()
+
+        logger.info("Analytics retrieved successfully")
+
+        return analytics
+
+    except Exception:
+
+        logger.exception(
+            "Failed to retrieve prediction analytics"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not retrieve prediction analytics."
         )
