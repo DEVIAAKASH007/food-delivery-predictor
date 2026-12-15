@@ -420,16 +420,16 @@ Render deployment configuration is provided in [`render.yaml`](render.yaml). See
 ## 📸 Project Screenshots
 
 ### 1. Dashboard Overview
-![Dashboard](./screenshots/01-dashboard.png)
+![Dashboard](https://github.com/DEVIAAKASH007/food-delivery-predictor/blob/main/screenshots/01-dashboard.webp?raw=true)
 
 ### 2. Delivery Time Prediction
-![Prediction](./screenshots/02-predict-delivery.png)
+![Prediction](https://github.com/DEVIAAKASH007/food-delivery-predictor/blob/main/screenshots/02-predict-delivery.webp?raw=true)
 
 ### 3. Analytics Dashboard
-![Analytics](./screenshots/03-analytics.png)
+![Analytics](https://github.com/DEVIAAKASH007/food-delivery-predictor/blob/main/screenshots/03-analytics.webp?raw=true)
 
 ### 4. Prediction History
-![History](./screenshots/04-prediction-history.png)
+![History](https://github.com/DEVIAAKASH007/food-delivery-predictor/blob/main/screenshots/04-prediction-history.webp?raw=true)
 ## Documentation
 
 - [System Architecture](docs/architecture.md)
