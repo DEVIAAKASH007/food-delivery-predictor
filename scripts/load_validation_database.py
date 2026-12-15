@@ -50,7 +50,7 @@ def main():
     buffer = StringIO()
     frame[columns].to_csv(
         buffer, index=False, header=False, na_rep="\\N",
-        date_format="%Y-%m-%d %H:%M:%S"
+        date_format="%Y-%m-%d %H:%M:%S.%f"
     )
     buffer.seek(0)
 
