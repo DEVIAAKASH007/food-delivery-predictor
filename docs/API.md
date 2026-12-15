@@ -34,7 +34,7 @@ Example response:
 
 GET /version
 
-Returns the model name, model version and API version.
+Returns the model name, model version, API version and Git commit SHA. Set `GIT_COMMIT_SHA` before building the Docker image (the runbook shows the PowerShell command).
 
 ## 6. Predict Delivery Time
 
@@ -115,3 +115,20 @@ uvicorn api.main:app --reload
 Open Swagger documentation:
 
 http://127.0.0.1:8000/docs
+
+
+## 9. Prediction History
+
+GET /history?limit=50
+
+Returns saved predictions ordered by creation time. The optional `limit` must be between 1 and 100.
+
+## 10. Analytics
+
+GET /analytics
+
+Returns aggregate statistics and breakdowns from the prediction history table. These are summaries of saved predictions, not actual completed delivery outcomes.
+
+## 11. Database history source
+
+The prediction endpoint retrieves historical rider and restaurant events from `public.order_history_all`. This table is built from the training and validation splits by `scripts/build_order_history.py`; the sealed test set is not inserted into the initial history table. The query filters on completion timestamps strictly earlier than the requested order timestamp.
