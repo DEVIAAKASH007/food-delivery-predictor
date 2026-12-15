@@ -1,57 +1,91 @@
-
 # Database Performance Analysis
 
-## Dataset
+## 1. Benchmark design
 
 - Database: PostgreSQL 16
-- Table: delivery_orders
-- Training records: 350,000
+- Benchmark table: `public.delivery_benchmark`
+- Required size: 500,000 rows
+- Source: full seeded synthetic dataset from `scripts/generate_data.py`
+- Purpose: compare the historical lookup query plans before and after adding two composite B-tree indexes.
+- Isolation: this table is benchmark-only. It is not read by model training, API serving, SQL feature generation or sealed-test replay.
 
-## Indexes Evaluated
+Completion timestamps in this benchmark are synthetic:
+- `delivery_completed_at = order_timestamp + actual_delivery_time_min`
+- `prep_completed_at = order_timestamp + prep_time_min`
 
-1. idx_delivery_rider_completed
-2. idx_delivery_restaurant_prep_completed
+The preparation timestamp assumes preparation starts when the order is placed. This is a dataset assumption, not an observed operational event.
 
-## Benchmark Results
+## 2. Reproduce the benchmark
 
-| Query | With Index (ms) | Without Index (ms) | Improvement |
-|---|---:|---:|---:|
-| Rider lookup | 5.809 | 46.915 | 87.62% |
-| Restaurant lookup | 9.623 | 33.895 | 71.61% |
+Start the Compose database and configure the root `.env` file as described in the README. Generate the raw 500K dataset if it does not already exist:
 
-## Query Plan Observations
+```bash
+python scripts/generate_data.py
+```
 
-### Rider lookup
+Run:
 
-With index:
-- Index Scan
-- Uses idx_delivery_rider_completed
+```bash
+python scripts/benchmark_database_500k.py
+```
 
-Without index:
-- Parallel Sequential Scan
-- Sort
-- Gather Merge
+The script:
+1. Verifies the source contains exactly 500,000 rows.
+2. Rebuilds the isolated `delivery_benchmark` table.
+3. Drops only the two benchmark indexes before the baseline run.
+4. Runs each lookup once as warm-up and records three `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` executions.
+5. Creates the two composite indexes and runs `ANALYZE`.
+6. Repeats the same queries and saves the actual output to `docs/benchmark_500k_explain_analyze.txt`.
 
-### Restaurant lookup
+The script does not write to `delivery_orders`, `validation_orders` or `order_history_all`.
 
-With index:
-- Index Scan
-- Uses idx_delivery_restaurant_prep_completed
+## 3. Indexes evaluated
 
-Without index:
-- Parallel Sequential Scan
-- Top-N heapsort
-- Gather Merge
+| Index | Columns | Access pattern |
+|---|---|---|
+| `idx_benchmark_rider_completed` | `(rider_id, delivery_completed_at DESC)` | Latest completed deliveries for a rider |
+| `idx_benchmark_restaurant_prep_completed` | `(restaurant_id, prep_completed_at DESC)` | Latest completed preparations for a restaurant |
 
-## Conclusion
+The leading column supports equality filtering by rider or restaurant. The descending completion timestamp matches the requested latest-event ordering.
 
-Both composite indexes substantially reduced the
-observed execution times for historical lookups.
+## 4. 500K-row results
 
-The indexes allow PostgreSQL to retrieve the latest
-records for a rider or restaurant without scanning
-and sorting the entire table.
+**Pending execution.** No 500K-row benchmark timing or query plan is claimed until the script has been run against PostgreSQL.
 
-Note: Results represent individual measured executions.
-Repeated warm-cache and cold-cache benchmarks are
-needed for more robust performance conclusions.
+| Query | Before indexes | After indexes |
+|---|---:|---:|
+| Latest 20 rider deliveries | Pending | Pending |
+| Latest 20 restaurant preparations | Pending | Pending |
+
+After execution, inspect and commit `docs/benchmark_500k_explain_analyze.txt`. Use the actual `Execution Time`, scan type, sort operations, and buffer statistics from the output to complete this table and the analysis.
+
+### Before indexes
+
+```text
+Pending benchmark execution.
+```
+
+### After indexes
+
+```text
+Pending benchmark execution.
+```
+
+## 5. Earlier 350K-row measurements
+
+An earlier experiment on `delivery_orders`, containing 350,000 training records, observed the following single-run timings:
+
+| Query | With index | Without index |
+|---|---:|---:|
+| Rider lookup | 5.809 ms | 46.915 ms |
+| Restaurant lookup | 9.623 ms | 33.895 ms |
+
+These historical results are included for context only. They are not 500K-row benchmark results and must not be described as such.
+
+Repeated measurements can vary with cache state, database load, PostgreSQL settings, and the selected entity. The new benchmark records three measured executions per query after a warm-up so the observed plans and timing variation can be reviewed.
+
+## 6. Why these indexes
+
+The two query patterns filter on one entity identifier and request the newest completion events. Composite B-tree indexes with the entity identifier first and completion timestamp descending match those access patterns.
+
+The actual planner choice must be confirmed from the captured plans. PostgreSQL may legitimately choose a sequential scan for some distributions or cache conditions; the benchmark should report what the database actually does rather than assume an index scan.
