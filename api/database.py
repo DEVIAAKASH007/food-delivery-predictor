@@ -34,13 +34,16 @@ def get_db_connection():
 def initialize_database_schema():
     """Create the application's base tables and indexes on a fresh database."""
     schema_path = BASE_DIR / "sql" / "schema.sql"
-    if not schema_path.is_file():
-        raise FileNotFoundError(f"Database schema file not found: {schema_path}")
+    demo_seed_path = BASE_DIR / "sql" / "demo_seed.sql"
+    for path in (schema_path, demo_seed_path):
+        if not path.is_file():
+            raise FileNotFoundError(f"Database setup file not found: {path}")
 
     connection = get_db_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(schema_path.read_text(encoding="utf-8"))
+            cursor.execute(demo_seed_path.read_text(encoding="utf-8"))
         connection.commit()
     except Exception:
         connection.rollback()
