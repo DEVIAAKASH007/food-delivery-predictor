@@ -15,6 +15,7 @@ from api.schemas import DeliveryRequest, DeliveryResponse
 
 from api.database import (
     get_historical_features,
+    initialize_database_schema,
     create_prediction_history_table,
     save_prediction,
     get_prediction_history,
@@ -55,7 +56,7 @@ logger = logging.getLogger(__name__)
 
 def get_git_commit_sha():
 
-    commit_sha = os.getenv("GIT_COMMIT_SHA")
+    commit_sha = os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT_SHA")
 
     if commit_sha:
         return commit_sha
@@ -100,12 +101,20 @@ app.middleware("http")(request_logging_middleware)
 # CORS Configuration
 # --------------------------------------------------
 
+configured_origins = os.getenv("CORS_ORIGINS")
+default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+allowed_origins = (
+    [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
+    if configured_origins
+    else default_origins
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -133,6 +142,7 @@ except Exception as e:
 def initialize_database():
 
     try:
+        initialize_database_schema()
         create_prediction_history_table()
 
         logger.info(
