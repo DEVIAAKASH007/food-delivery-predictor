@@ -1,0 +1,276 @@
+500K-row isolated PostgreSQL benchmark
+Source: data/raw/food_delivery_orders.csv
+The benchmark table is not used by serving or model evaluation.
+Verified row count: 500,000
+Most frequent rider_id: 1804
+Most frequent restaurant_id: 539
+
+===== BEFORE COMPOSITE INDEXES =====
+
+--- Latest 20 completed rider deliveries ---
+
+Run 1:
+Limit  (cost=12117.31..12119.64 rows=20 width=14) (actual time=27.324..29.719 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=2576 read=6048
+  ->  Gather Merge  (cost=12117.31..12127.11 rows=84 width=14) (actual time=27.321..29.554 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2576 read=6048
+        ->  Sort  (cost=11117.28..11117.39 rows=42 width=14) (actual time=24.854..24.861 rows=16 loops=3)
+              Output: actual_delivery_time_min, delivery_completed_at
+              Sort Key: delivery_benchmark.delivery_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=2576 read=6048
+              Worker 0:  actual time=23.780..23.788 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=859 read=2012
+              Worker 1:  actual time=24.000..24.008 rows=20 loops=1
+                Sort Method: quicksort  Memory: 26kB
+                Buffers: shared hit=818 read=1788
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=42 width=14) (actual time=1.400..24.728 rows=45 loops=3)
+                    Output: actual_delivery_time_min, delivery_completed_at
+                    Filter: ((delivery_benchmark.delivery_completed_at IS NOT NULL) AND (delivery_benchmark.rider_id = 1804))
+                    Rows Removed by Filter: 166621
+                    Buffers: shared hit=2464 read=6048
+                    Worker 0:  actual time=0.941..23.660 rows=52 loops=1
+                      Buffers: shared hit=803 read=2012
+                    Worker 1:  actual time=1.482..23.840 rows=35 loops=1
+                      Buffers: shared hit=762 read=1788
+Planning Time: 0.081 ms
+Execution Time: 29.751 ms
+
+Run 2:
+Limit  (cost=12117.31..12119.64 rows=20 width=14) (actual time=32.079..34.768 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=2672 read=5952
+  ->  Gather Merge  (cost=12117.31..12127.11 rows=84 width=14) (actual time=32.077..34.762 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2672 read=5952
+        ->  Sort  (cost=11117.28..11117.39 rows=42 width=14) (actual time=30.006..30.008 rows=17 loops=3)
+              Output: actual_delivery_time_min, delivery_completed_at
+              Sort Key: delivery_benchmark.delivery_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=2672 read=5952
+              Worker 0:  actual time=28.889..28.890 rows=20 loops=1
+                Sort Method: quicksort  Memory: 26kB
+                Buffers: shared hit=837 read=2028
+              Worker 1:  actual time=29.340..29.342 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=867 read=1972
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=42 width=14) (actual time=1.389..29.889 rows=45 loops=3)
+                    Output: actual_delivery_time_min, delivery_completed_at
+                    Filter: ((delivery_benchmark.delivery_completed_at IS NOT NULL) AND (delivery_benchmark.rider_id = 1804))
+                    Rows Removed by Filter: 166621
+                    Buffers: shared hit=2560 read=5952
+                    Worker 0:  actual time=0.433..28.769 rows=40 loops=1
+                      Buffers: shared hit=781 read=2028
+                    Worker 1:  actual time=1.705..29.187 rows=48 loops=1
+                      Buffers: shared hit=811 read=1972
+Planning Time: 0.068 ms
+Execution Time: 34.791 ms
+
+Run 3:
+Limit  (cost=12117.31..12119.64 rows=20 width=14) (actual time=29.227..31.692 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=2768 read=5856 written=85
+  ->  Gather Merge  (cost=12117.31..12127.11 rows=84 width=14) (actual time=29.226..31.689 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2768 read=5856 written=85
+        ->  Sort  (cost=11117.28..11117.39 rows=42 width=14) (actual time=27.418..27.420 rows=17 loops=3)
+              Output: actual_delivery_time_min, delivery_completed_at
+              Sort Key: delivery_benchmark.delivery_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=2768 read=5856 written=85
+              Worker 0:  actual time=26.584..26.586 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=896 read=1684 written=32
+              Worker 1:  actual time=26.650..26.652 rows=20 loops=1
+                Sort Method: quicksort  Memory: 26kB
+                Buffers: shared hit=858 read=1836 written=32
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=42 width=14) (actual time=4.441..27.322 rows=45 loops=3)
+                    Output: actual_delivery_time_min, delivery_completed_at
+                    Filter: ((delivery_benchmark.delivery_completed_at IS NOT NULL) AND (delivery_benchmark.rider_id = 1804))
+                    Rows Removed by Filter: 166621
+                    Buffers: shared hit=2656 read=5856 written=85
+                    Worker 0:  actual time=5.704..26.478 rows=43 loops=1
+                      Buffers: shared hit=840 read=1684 written=32
+                    Worker 1:  actual time=4.839..26.533 rows=37 loops=1
+                      Buffers: shared hit=802 read=1836 written=32
+Planning Time: 0.065 ms
+Execution Time: 31.711 ms
+
+--- Latest 20 completed restaurant preparations ---
+
+Run 1:
+Limit  (cost=12121.70..12124.03 rows=20 width=14) (actual time=32.951..35.469 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=2960 read=5664 written=96
+  ->  Gather Merge  (cost=12121.70..12170.00 rows=414 width=14) (actual time=32.949..35.464 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2960 read=5664 written=96
+        ->  Sort  (cost=11121.67..11122.19 rows=207 width=14) (actual time=30.392..30.393 rows=16 loops=3)
+              Output: prep_time_min, prep_completed_at
+              Sort Key: delivery_benchmark.prep_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=2960 read=5664 written=96
+              Worker 0:  actual time=29.534..29.536 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=936 read=1732 written=32
+              Worker 1:  actual time=29.508..29.510 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=1028 read=1744 written=32
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=207 width=14) (actual time=1.102..30.142 rows=190 loops=3)
+                    Output: prep_time_min, prep_completed_at
+                    Filter: ((delivery_benchmark.prep_completed_at IS NOT NULL) AND (delivery_benchmark.restaurant_id = 539))
+                    Rows Removed by Filter: 166477
+                    Buffers: shared hit=2848 read=5664 written=96
+                    Worker 0:  actual time=0.159..29.339 rows=173 loops=1
+                      Buffers: shared hit=880 read=1732 written=32
+                    Worker 1:  actual time=1.631..29.334 rows=189 loops=1
+                      Buffers: shared hit=972 read=1744 written=32
+Planning Time: 0.082 ms
+Execution Time: 35.496 ms
+
+Run 2:
+Limit  (cost=12121.70..12124.03 rows=20 width=14) (actual time=34.232..37.068 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=3056 read=5568
+  ->  Gather Merge  (cost=12121.70..12170.00 rows=414 width=14) (actual time=34.230..37.063 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3056 read=5568
+        ->  Sort  (cost=11121.67..11122.19 rows=207 width=14) (actual time=31.498..31.500 rows=16 loops=3)
+              Output: prep_time_min, prep_completed_at
+              Sort Key: delivery_benchmark.prep_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=3056 read=5568
+              Worker 0:  actual time=30.443..30.445 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=870 read=1816
+              Worker 1:  actual time=30.462..30.464 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=979 read=1652
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=207 width=14) (actual time=0.687..31.292 rows=190 loops=3)
+                    Output: prep_time_min, prep_completed_at
+                    Filter: ((delivery_benchmark.prep_completed_at IS NOT NULL) AND (delivery_benchmark.restaurant_id = 539))
+                    Rows Removed by Filter: 166477
+                    Buffers: shared hit=2944 read=5568
+                    Worker 0:  actual time=1.094..30.220 rows=178 loops=1
+                      Buffers: shared hit=814 read=1816
+                    Worker 1:  actual time=0.324..30.210 rows=176 loops=1
+                      Buffers: shared hit=923 read=1652
+Planning Time: 0.076 ms
+Execution Time: 37.097 ms
+
+Run 3:
+Limit  (cost=12121.70..12124.03 rows=20 width=14) (actual time=38.747..41.439 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=3152 read=5472 written=92
+  ->  Gather Merge  (cost=12121.70..12170.00 rows=414 width=14) (actual time=38.745..41.434 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3152 read=5472 written=92
+        ->  Sort  (cost=11121.67..11122.19 rows=207 width=14) (actual time=36.238..36.240 rows=17 loops=3)
+              Output: prep_time_min, prep_completed_at
+              Sort Key: delivery_benchmark.prep_completed_at DESC
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=3152 read=5472 written=92
+              Worker 0:  actual time=35.040..35.043 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=1027 read=1736 written=32
+              Worker 1:  actual time=35.293..35.295 rows=20 loops=1
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=1052 read=1704 written=32
+              ->  Parallel Seq Scan on public.delivery_benchmark  (cost=0.00..11116.17 rows=207 width=14) (actual time=2.272..35.996 rows=190 loops=3)
+                    Output: prep_time_min, prep_completed_at
+                    Filter: ((delivery_benchmark.prep_completed_at IS NOT NULL) AND (delivery_benchmark.restaurant_id = 539))
+                    Rows Removed by Filter: 166477
+                    Buffers: shared hit=3040 read=5472 written=92
+                    Worker 0:  actual time=0.205..34.788 rows=176 loops=1
+                      Buffers: shared hit=971 read=1736 written=32
+                    Worker 1:  actual time=4.745..34.994 rows=178 loops=1
+                      Buffers: shared hit=996 read=1704 written=32
+Planning Time: 0.366 ms
+Execution Time: 41.468 ms
+
+===== AFTER COMPOSITE INDEXES =====
+
+--- Latest 20 completed rider deliveries ---
+
+Run 1:
+Limit  (cost=0.42..81.62 rows=20 width=14) (actual time=0.027..0.066 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_rider_completed on public.delivery_benchmark  (cost=0.42..406.41 rows=100 width=14) (actual time=0.026..0.063 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Index Cond: ((delivery_benchmark.rider_id = 1804) AND (delivery_benchmark.delivery_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.112 ms
+Execution Time: 0.084 ms
+
+Run 2:
+Limit  (cost=0.42..81.62 rows=20 width=14) (actual time=0.028..0.066 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_rider_completed on public.delivery_benchmark  (cost=0.42..406.41 rows=100 width=14) (actual time=0.027..0.063 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Index Cond: ((delivery_benchmark.rider_id = 1804) AND (delivery_benchmark.delivery_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.108 ms
+Execution Time: 0.083 ms
+
+Run 3:
+Limit  (cost=0.42..81.62 rows=20 width=14) (actual time=0.025..0.062 rows=20 loops=1)
+  Output: actual_delivery_time_min, delivery_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_rider_completed on public.delivery_benchmark  (cost=0.42..406.41 rows=100 width=14) (actual time=0.024..0.059 rows=20 loops=1)
+        Output: actual_delivery_time_min, delivery_completed_at
+        Index Cond: ((delivery_benchmark.rider_id = 1804) AND (delivery_benchmark.delivery_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.104 ms
+Execution Time: 0.078 ms
+
+--- Latest 20 completed restaurant preparations ---
+
+Run 1:
+Limit  (cost=0.42..77.86 rows=20 width=14) (actual time=0.026..0.081 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_restaurant_prep_completed on public.delivery_benchmark  (cost=0.42..2827.02 rows=730 width=14) (actual time=0.026..0.078 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Index Cond: ((delivery_benchmark.restaurant_id = 539) AND (delivery_benchmark.prep_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.094 ms
+Execution Time: 0.097 ms
+
+Run 2:
+Limit  (cost=0.42..77.86 rows=20 width=14) (actual time=0.030..0.070 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_restaurant_prep_completed on public.delivery_benchmark  (cost=0.42..2827.02 rows=730 width=14) (actual time=0.029..0.067 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Index Cond: ((delivery_benchmark.restaurant_id = 539) AND (delivery_benchmark.prep_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.092 ms
+Execution Time: 0.087 ms
+
+Run 3:
+Limit  (cost=0.42..77.86 rows=20 width=14) (actual time=0.021..0.062 rows=20 loops=1)
+  Output: prep_time_min, prep_completed_at
+  Buffers: shared hit=23
+  ->  Index Scan using idx_benchmark_restaurant_prep_completed on public.delivery_benchmark  (cost=0.42..2827.02 rows=730 width=14) (actual time=0.021..0.059 rows=20 loops=1)
+        Output: prep_time_min, prep_completed_at
+        Index Cond: ((delivery_benchmark.restaurant_id = 539) AND (delivery_benchmark.prep_completed_at IS NOT NULL))
+        Buffers: shared hit=23
+Planning Time: 0.084 ms
+Execution Time: 0.075 ms
