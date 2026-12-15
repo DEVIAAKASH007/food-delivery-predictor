@@ -21,29 +21,29 @@ This project develops a machine learning-based delivery time prediction system t
 
 ```text
 Synthetic Data Generation
-          |
-          v
+         |
+         v
 Chronological Data Splitting
-          |
-          v
+         |
+         v
 Exploratory Data Analysis
-          |
-          v
+         |
+         v
 PostgreSQL Database
-          |
-          v
+         |
+         v
 SQL Historical Feature Engineering
-          |
-          v
+         |
+         v
 Machine Learning Model Training
-          |
-          v
+         |
+         v
 Model Evaluation and SHAP Analysis
-          |
-          v
+         |
+         v
 FastAPI Prediction Service
-          |
-          v
+         |
+         v
 Docker Deployment
 ```
 
@@ -80,7 +80,7 @@ The dataset is split chronologically to simulate predictions on future orders.
 | Sealed Test | 75,000 | 15% |
 | **Total** | **500,000** | **100%** |
 
-The sealed test set is reserved for final evaluation.
+The split uses a fixed random seed of 42 and chronological ordering. The sealed test set is reserved for final evaluation and is not used for model tuning.
 
 ## 4. Exploratory Data Analysis
 
@@ -120,6 +120,14 @@ PostgreSQL is used to generate historical features:
 - Number of previous completed preparations used.
 
 Historical features use completion timestamps strictly earlier than the current order timestamp.
+
+The SQL feature engineering process uses lateral joins and explicit preceding-only window frames:
+
+```sql
+ROWS BETWEEN 20 PRECEDING AND 1 PRECEDING
+```
+
+This prevents the current order and subsequent orders from contributing to their own historical features.
 
 The synthetic preparation completion timestamp assumes preparation starts at order placement. This assumption is documented as a dataset limitation.
 
@@ -166,9 +174,9 @@ SHAP importance describes model behavior, not causality.
 
 ## 8. Festival Distribution Shift Evaluation
 
-The final evaluation uses the chronological sealed test set.
+The final evaluation uses the chronological sealed test set containing 75,000 orders.
 
-A stronger synthetic festival-season distribution shift was introduced in late 2026.
+A stronger synthetic festival-season distribution shift was introduced in late 2026 to evaluate model robustness under changing demand and traffic patterns.
 
 The model was evaluated across:
 
@@ -183,9 +191,56 @@ The model was evaluated across:
 | Normal | 56,504 | 6.5806 | 8.4870 | 0.7876 |
 | Strong Festival Shift | 18,496 | 7.9785 | 10.6886 | 0.7854 |
 
-The strong festival-shift group has higher prediction error than the normal group.
+The strong festival-shift group has higher prediction error than the normal group, indicating that the model is more challenged by the simulated festival-season distribution shift.
 
-The evaluation uses chronological event replay: historical delivery and preparation outcomes become available only after their synthetic completion timestamps.
+### Chronological Test Evaluation and Leakage Prevention
+
+The complete dataset contains 500,000 records, divided into:
+
+| Dataset | Records | Purpose |
+|---|---:|---|
+| Training | 350,000 | Model training |
+| Validation | 75,000 | Model selection and validation |
+| Sealed Test | 75,000 | Final evaluation |
+| **Total** | **500,000** | |
+
+The PostgreSQL `order_history_all` table contains 425,000 training and validation records. These records provide the initial historical events for the sealed-test simulation.
+
+The remaining 75,000 sealed-test orders are not preloaded into the historical feature store. Instead, they are evaluated chronologically using an event-driven simulation implemented in:
+
+`scripts/evaluate_festival_shift.py`
+
+**Evaluation procedure:**
+
+1. Load the initial 425,000 historical records and add their delivery and preparation completion events to a priority queue.
+2. Sort sealed-test orders by `order_timestamp` and `order_id`.
+3. Before processing each test order, activate only events whose completion timestamps are strictly earlier than the current order timestamp.
+4. Retrieve the rider's previous 20 completed deliveries and the restaurant's previous 20 completed preparations.
+5. Calculate historical averages and construct the model input features.
+6. Schedule the current order's preparation and delivery completion events in the priority queue. These events become available to subsequent predictions only after their completion timestamps.
+
+**Leakage Prevention**
+
+The simulation uses the following strict timestamp condition:
+
+```python
+while event_queue and event_queue[0][0] < order_time:
+```
+
+This ensures that:
+
+- An order cannot use its own actual delivery outcome when generating its prediction features.
+- Incomplete deliveries and preparations are excluded from historical averages.
+- Future completion events remain inactive until their completion timestamps.
+- Earlier test orders can contribute to the history of later test orders only after their simulated completion events occur.
+
+This approach preserves chronological evaluation without exposing future test outcomes to earlier predictions.
+
+The 500,000 records are therefore handled as 425,000 initial historical records and 75,000 chronologically simulated test records.
+
+### Evaluation Conclusion
+
+The model achieves an overall sealed-test MAE of 6.9254 minutes. However, its MAE increases to 7.9785 minutes under the stronger festival-season shift, highlighting an opportunity to improve robustness during unusual demand conditions.
 
 ## 9. Technology Stack
 
@@ -211,6 +266,8 @@ The FastAPI service exposes:
 | `/health` | GET | Health check |
 | `/version` | GET | Model and API version |
 | `/predict` | POST | Predict delivery time |
+| `/history` | GET | Retrieve prediction history |
+| `/analytics` | GET | Retrieve prediction analytics |
 
 Interactive API documentation is available at:
 
@@ -260,23 +317,46 @@ DB_PASSWORD=your_database_password
 
 Never commit `.env` or database credentials.
 
-### Run the API
+### Start PostgreSQL
+
+Start the PostgreSQL container using your configured Docker setup.
 
 ```bash
-uvicorn api.main:app --reload
-```
-
-### Run Using Docker
-
-```bash
-docker compose build
 docker compose up -d
 ```
 
-Check the running containers:
+Check running containers:
 
 ```bash
 docker compose ps
+```
+
+### Run the API
+
+```bash
+uvicorn api.main:app --reload --port 8000
+```
+
+The API will be available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+### Run the Frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend will be available at:
+
+```text
+http://localhost:5173
 ```
 
 ## 12. Project Structure
@@ -317,12 +397,20 @@ food-delivery-predictor/
 │   ├── train_sql_models.py
 │   └── shap_sql_analysis.py
 │
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── pages/
+│       └── services/
+│
 ├── sql/
 ├── tests/
 ├── docs/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
+├── DATA.md
+├── AI_USAGE.md
 └── README.md
 ```
 
@@ -333,6 +421,8 @@ food-delivery-predictor/
 - The model's performance on real-world delivery data has not been established.
 - Historical features depend on the availability and correctness of completion events.
 - Festival distribution shift represents a controlled synthetic scenario.
+- Historical SQL features provide only a small incremental improvement over the order-time baseline.
+- The analytics dashboard currently summarizes prediction history rather than actual completed delivery outcomes.
 
 ## 14. Future Improvements
 
@@ -340,7 +430,8 @@ food-delivery-predictor/
 - Explore online feature updates and streaming historical data.
 - Introduce automated model monitoring and drift detection.
 - Improve performance under festival-season distribution shifts.
-- Add a frontend dashboard for delivery-time predictions and explanations.
+- Enhance the frontend dashboard with additional operational insights.
+- Explore model retraining strategies for changing demand patterns.
 
 ## 15. Author
 

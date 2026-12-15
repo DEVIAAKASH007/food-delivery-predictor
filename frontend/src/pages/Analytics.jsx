@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+
 import {
   ResponsiveContainer,
   LineChart,
@@ -21,7 +22,10 @@ import {
   Package,
   Clock,
   TrendingUp,
-  MapPin
+  MapPin,
+  Bike,
+  CloudRain,
+  CalendarDays
 } from "lucide-react";
 
 import API from "../services/api";
@@ -34,6 +38,13 @@ const COLORS = [
   "#f87171"
 ];
 
+const tooltipStyle = {
+  background: "#1c1e24",
+  border: "1px solid #444",
+  borderRadius: "10px",
+  color: "#fff"
+};
+
 function Analytics() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -45,8 +56,8 @@ function Analytics() {
       setError("");
 
       const response = await API.get("/analytics");
-
       setAnalytics(response.data);
+
     } catch (err) {
       console.error("Analytics Error:", err);
 
@@ -54,6 +65,7 @@ function Analytics() {
         err.response?.data?.detail ||
         "Unable to load analytics."
       );
+
     } finally {
       setLoading(false);
     }
@@ -91,22 +103,39 @@ function Analytics() {
   }
 
   const summary = analytics?.summary || {};
+
   const dailyTrends = analytics?.daily_trends || [];
   const vehicleBreakdown = analytics?.vehicle_breakdown || [];
   const distanceBreakdown = analytics?.distance_breakdown || [];
 
+  const trafficBreakdown = analytics?.traffic_breakdown || [];
+  const festivalBreakdown = analytics?.festival_breakdown || [];
+
   const formatDate = (value) => {
     if (!value) return "";
-    return new Date(value).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short"
-    });
+
+    const [year, month, day] = String(value)
+      .split("-")
+      .map(Number);
+
+    return new Date(year, month - 1, day).toLocaleDateString(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short"
+      }
+    );
   };
+
+  const hasComparisonData = (data) =>
+    data.some(
+      (item) => Number(item.total_predictions) > 0
+    );
 
   return (
     <div className="analytics-page">
 
-      {/* Header */}
+      {/* HEADER */}
 
       <div className="analytics-header">
         <div>
@@ -124,6 +153,7 @@ function Analytics() {
         <button
           className="analytics-refresh"
           onClick={fetchAnalytics}
+          disabled={loading}
         >
           <RefreshCw size={16} />
           Refresh
@@ -131,7 +161,7 @@ function Analytics() {
       </div>
 
 
-      {/* KPI Cards */}
+      {/* KPI CARDS */}
 
       <div className="analytics-stats">
 
@@ -143,7 +173,9 @@ function Analytics() {
           <span>Total Predictions</span>
 
           <h2>
-            {Number(summary.total_predictions || 0).toLocaleString()}
+            {Number(
+              summary.total_predictions || 0
+            ).toLocaleString()}
           </h2>
 
           <small>Stored prediction records</small>
@@ -197,9 +229,11 @@ function Analytics() {
       </div>
 
 
-      {/* Daily Trends */}
+      {/* EXISTING ANALYTICS CHARTS */}
 
       <div className="analytics-chart-grid">
+
+        {/* DAILY TRENDS */}
 
         <div className="analytics-chart-card analytics-wide">
           <div className="analytics-chart-header">
@@ -226,12 +260,7 @@ function Analytics() {
                 <YAxis stroke="#94a3b8" />
 
                 <Tooltip
-                  contentStyle={{
-                    background: "#1c1e24",
-                    border: "1px solid #444",
-                    borderRadius: "10px",
-                    color: "#fff"
-                  }}
+                  contentStyle={tooltipStyle}
                   labelFormatter={formatDate}
                 />
 
@@ -255,7 +284,7 @@ function Analytics() {
         </div>
 
 
-        {/* Vehicle Distribution */}
+        {/* VEHICLE DISTRIBUTION */}
 
         <div className="analytics-chart-card">
           <div className="analytics-chart-header">
@@ -287,15 +316,7 @@ function Analytics() {
                   ))}
                 </Pie>
 
-                <Tooltip
-                  contentStyle={{
-                    background: "#1c1e24",
-                    border: "1px solid #444",
-                    borderRadius: "10px",
-                    color: "#fff"
-                  }}
-                />
-
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -307,7 +328,7 @@ function Analytics() {
         </div>
 
 
-        {/* Distance Breakdown */}
+        {/* DISTANCE ANALYSIS */}
 
         <div className="analytics-chart-card">
           <div className="analytics-chart-header">
@@ -332,14 +353,7 @@ function Analytics() {
 
                 <YAxis stroke="#94a3b8" />
 
-                <Tooltip
-                  contentStyle={{
-                    background: "#1c1e24",
-                    border: "1px solid #444",
-                    borderRadius: "10px",
-                    color: "#fff"
-                  }}
-                />
+                <Tooltip contentStyle={tooltipStyle} />
 
                 <Bar
                   dataKey="average_delivery_time"
@@ -356,12 +370,161 @@ function Analytics() {
           )}
         </div>
 
+
+        {/* VEHICLE COMPARISON */}
+
+        <div className="analytics-chart-card analytics-wide">
+          <div className="analytics-chart-header">
+            <div>
+              <h2>Vehicle Impact Analysis</h2>
+              <p>
+                Compare average predicted delivery time across vehicles
+              </p>
+            </div>
+          </div>
+
+          {vehicleBreakdown.length > 0 ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={vehicleBreakdown}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#30323a"
+                />
+
+                <XAxis
+                  dataKey="vehicle_type"
+                  stroke="#94a3b8"
+                />
+
+                <YAxis stroke="#94a3b8" />
+
+                <Tooltip contentStyle={tooltipStyle} />
+
+                <Legend />
+
+                <Bar
+                  dataKey="average_delivery_time"
+                  name="Average Predicted Time (min)"
+                  fill="#8b7cff"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="analytics-empty">
+              No vehicle comparison data available.
+            </div>
+          )}
+        </div>
+
+
+        {/* TRAFFIC COMPARISON */}
+
+        <div className="analytics-chart-card">
+          <div className="analytics-chart-header">
+            <div>
+              <h2>Traffic Impact Analysis</h2>
+              <p>
+                How traffic levels relate to predicted delivery time
+              </p>
+            </div>
+          </div>
+
+          {trafficBreakdown.length > 0 ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={trafficBreakdown}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#30323a"
+                />
+
+                <XAxis
+                  dataKey="traffic_level"
+                  stroke="#94a3b8"
+                />
+
+                <YAxis stroke="#94a3b8" />
+
+                <Tooltip contentStyle={tooltipStyle} />
+
+                <Legend />
+
+                <Bar
+                  dataKey="average_delivery_time"
+                  name="Average Predicted Time (min)"
+                  fill="#38bdf8"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="analytics-empty">
+              No traffic comparison data available.
+            </div>
+          )}
+        </div>
+
+
+        {/* FESTIVAL COMPARISON */}
+
+        <div className="analytics-chart-card">
+          <div className="analytics-chart-header">
+            <div>
+              <h2>Festival Impact Analysis</h2>
+              <p>
+                Festival vs non-festival predicted delivery times
+              </p>
+            </div>
+          </div>
+
+          {hasComparisonData(festivalBreakdown) ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={festivalBreakdown}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#30323a"
+                />
+
+                <XAxis
+                  dataKey="festival_category"
+                  stroke="#94a3b8"
+                />
+
+                <YAxis stroke="#94a3b8" />
+
+                <Tooltip contentStyle={tooltipStyle} />
+
+                <Legend />
+
+                <Bar
+                  dataKey="average_delivery_time"
+                  name="Average Predicted Time (min)"
+                  fill="#34d399"
+                  radius={[6, 6, 0, 0]}
+                />
+
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="analytics-empty">
+              No festival comparison data available yet.
+            </div>
+          )}
+        </div>
+
       </div>
+
+
+      {/* FOOTNOTE */}
 
       <p className="analytics-note">
         Analytics are based on generated predictions, not actual
-        completed delivery outcomes. Daily trends cover the last
-        seven calendar days.
+        completed delivery outcomes. Comparisons show associations
+        in prediction records, not causal effects. More varied
+        prediction records are needed for meaningful comparisons.
+        Daily trends cover the last seven calendar days.
       </p>
 
     </div>

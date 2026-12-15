@@ -278,6 +278,7 @@ def get_prediction_history(limit=50):
     finally:
         connection.close()
 
+
 # --------------------------------------------------
 # Prediction Analytics
 # --------------------------------------------------
@@ -295,20 +296,16 @@ def get_prediction_analytics():
                 SELECT
                     COUNT(*) AS total_predictions,
                     ROUND(
-                        AVG(predicted_delivery_time_min)::numeric,
-                        2
+                        AVG(predicted_delivery_time_min)::numeric, 2
                     ) AS average_delivery_time,
                     ROUND(
-                        MIN(predicted_delivery_time_min)::numeric,
-                        2
+                        MIN(predicted_delivery_time_min)::numeric, 2
                     ) AS minimum_delivery_time,
                     ROUND(
-                        MAX(predicted_delivery_time_min)::numeric,
-                        2
+                        MAX(predicted_delivery_time_min)::numeric, 2
                     ) AS maximum_delivery_time,
                     ROUND(
-                        AVG(distance_km)::numeric,
-                        2
+                        AVG(distance_km)::numeric, 2
                     ) AS average_distance
 
                 FROM public.prediction_history;
@@ -323,8 +320,7 @@ def get_prediction_analytics():
                     DATE(created_at) AS prediction_date,
                     COUNT(*) AS total_predictions,
                     ROUND(
-                        AVG(predicted_delivery_time_min)::numeric,
-                        2
+                        AVG(predicted_delivery_time_min)::numeric, 2
                     ) AS average_delivery_time
 
                 FROM public.prediction_history
@@ -338,18 +334,19 @@ def get_prediction_analytics():
 
             daily_trends = cursor.fetchall()
 
-            # 3. Vehicle Type Distribution
+            # 3. Vehicle Type Analysis
 
             cursor.execute("""
                 SELECT
                     vehicle_type,
                     COUNT(*) AS total_predictions,
                     ROUND(
-                        AVG(predicted_delivery_time_min)::numeric,
-                        2
+                        AVG(predicted_delivery_time_min)::numeric, 2
                     ) AS average_delivery_time
 
                 FROM public.prediction_history
+
+                WHERE vehicle_type IS NOT NULL
 
                 GROUP BY vehicle_type
 
@@ -372,8 +369,7 @@ def get_prediction_analytics():
                     COUNT(*) AS total_predictions,
 
                     ROUND(
-                        AVG(predicted_delivery_time_min)::numeric,
-                        2
+                        AVG(predicted_delivery_time_min)::numeric, 2
                     ) AS average_delivery_time
 
                 FROM public.prediction_history
@@ -388,22 +384,84 @@ def get_prediction_analytics():
                         ELSE '10+ km'
                     END
 
-                ORDER BY
-                    MIN(distance_km) ASC;
+                ORDER BY MIN(distance_km) ASC;
             """)
 
             distance_breakdown = cursor.fetchall()
 
+            # 5. Traffic Level Comparison
+
+            cursor.execute("""
+                SELECT
+                    traffic_level,
+                    COUNT(*) AS total_predictions,
+                    ROUND(
+                        AVG(predicted_delivery_time_min)::numeric, 2
+                    ) AS average_delivery_time
+
+                FROM public.prediction_history
+
+                WHERE traffic_level IS NOT NULL
+
+                GROUP BY traffic_level
+
+                ORDER BY
+                    CASE LOWER(traffic_level)
+                        WHEN 'low' THEN 1
+                        WHEN 'medium' THEN 2
+                        WHEN 'high' THEN 3
+                        ELSE 4
+                    END;
+            """)
+
+            traffic_breakdown = cursor.fetchall()
+
+            # 6. Festival vs Non-Festival Comparison
+
+            cursor.execute("""
+                SELECT
+                    CASE
+                        WHEN festival_period = 1 THEN 'Festival'
+                        WHEN festival_period = 0 THEN 'Non-Festival'
+                        ELSE 'Unknown'
+                    END AS festival_category,
+
+                    COUNT(*) AS total_predictions,
+
+                    ROUND(
+                        AVG(predicted_delivery_time_min)::numeric, 2
+                    ) AS average_delivery_time
+
+                FROM public.prediction_history
+
+                GROUP BY festival_period
+
+                ORDER BY festival_period ASC NULLS LAST;
+            """)
+
+            festival_breakdown = cursor.fetchall()
+
             return {
                 "summary": dict(summary),
+
                 "daily_trends": [
                     dict(row) for row in daily_trends
                 ],
+
                 "vehicle_breakdown": [
                     dict(row) for row in vehicle_breakdown
                 ],
+
                 "distance_breakdown": [
                     dict(row) for row in distance_breakdown
+                ],
+
+                "traffic_breakdown": [
+                    dict(row) for row in traffic_breakdown
+                ],
+
+                "festival_breakdown": [
+                    dict(row) for row in festival_breakdown
                 ]
             }
 
