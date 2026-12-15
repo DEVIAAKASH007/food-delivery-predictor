@@ -121,7 +121,7 @@ No ordinary-festival test group was available because the remaining festival win
 
 ## 7. Database Index Performance
 
-Indexes were evaluated using PostgreSQL `EXPLAIN ANALYZE`.
+An earlier index experiment on the 350,000-row `delivery_orders` table used PostgreSQL `EXPLAIN ANALYZE`. These timings are not evidence for a 500,000-row benchmark.
 
 ### Rider Historical Query
 
@@ -141,7 +141,7 @@ Observed reduction: approximately 87.62%.
 
 Observed reduction: approximately 71.61%.
 
-These are observed query-plan timings from individual runs. Execution time can vary with caching, database load and parallel execution.
+These are observed single-run timings from the 350K training table and can vary with caching, database load and parallel execution. A separate 500K-row benchmark is reproducible through `scripts/benchmark_database_500k.py`; its actual plans and timings remain pending until it is run. See [Database Performance](DATABASE_PERFORMANCE.md).
 
 ## 8. Business Recommendations
 
