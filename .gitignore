@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .env
 models/*.pkl
+!models/xgboost_sql_enhanced_v2.pkl
 data/raw/*.csv
 data/processed/*.csv
 data/predictions/*.csv
