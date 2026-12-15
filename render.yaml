@@ -32,7 +32,6 @@ services:
     name: food-delivery-predictor-aakash-web
     runtime: static
     rootDir: frontend
-    region: singapore
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     autoDeployTrigger: checksPass
