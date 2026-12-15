@@ -17,17 +17,23 @@ The application is deployed on Render with a React frontend, FastAPI backend, XG
 
 ## Application Screenshots
 
-## 📸 Project Screenshots
 
-## 📸 Project Screenshots
 
-![Screenshot 1](dash.png)
+# 📸 Project Screenshots
 
-![Screenshot 2](delevarypredction.png)
+The following screenshots demonstrate the application's interface and functionality.
 
-![Screenshot 3](ananysis.png)
+## 1. Dashboard
+![Dashboard](./dash.png)
 
-![Screenshot 4](history.png)
+## 2. Delivery Time Prediction
+![Delivery Time Prediction](./delevarypredction.png)
+
+## 3. Analytics Dashboard
+![Analytics Dashboard](./ananysis.png)
+
+## 4. Prediction History
+![Prediction History](./history.png)
 
 ## 1. Project Overview
 
