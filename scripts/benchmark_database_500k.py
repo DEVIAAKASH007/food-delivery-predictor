@@ -89,7 +89,7 @@ def main():
     buf = StringIO()
     df[COLUMNS].to_csv(
         buf, index=False, header=False, na_rep="\\N",
-        date_format="%Y-%m-%d %H:%M:%S",
+        date_format="%Y-%m-%d %H:%M:%S.%f",
     )
     buf.seek(0)
 
