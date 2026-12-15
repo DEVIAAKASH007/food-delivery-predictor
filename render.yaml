@@ -1,0 +1,45 @@
+# Render Blueprint for the public demo.
+# Sync this file from Render Dashboard -> New -> Blueprint.
+databases:
+  - name: food-delivery-predictor-aakash-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    databaseName: food_delivery_db
+    user: food_delivery_user
+
+services:
+  - type: web
+    name: food-delivery-predictor-aakash-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: food-delivery-predictor-aakash-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://food-delivery-predictor-aakash-web.onrender.com,http://localhost:5173,http://127.0.0.1:5173
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+  - type: web
+    name: food-delivery-predictor-aakash-web
+    runtime: static
+    rootDir: frontend
+    region: singapore
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://food-delivery-predictor-aakash-api.onrender.com
