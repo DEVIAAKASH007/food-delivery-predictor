@@ -17,6 +17,16 @@ The application is deployed on Render with a React frontend, FastAPI backend, XG
 
 ## Application Screenshots
 
+## 📸 Project Screenshots
+
+![Screenshot 1](screenshots/Screenshot%202026-12-15%20172202.png)
+
+![Screenshot 2](screenshots/Screenshot%202026-12-15%20172221.png)
+
+![Screenshot 3](screenshots/Screenshot%202026-12-15%20172235.png)
+
+![Screenshot 4](screenshots/Screenshot%202026-12-15%20172245.png)
+
 ### Dashboard Overview
 ![DeliveryAI dashboard overview]("C:\Users\aakas\OneDrive\Pictures\Screenshots\Screenshot 2026-12-15 172202.png")
 
