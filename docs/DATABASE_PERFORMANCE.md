@@ -50,26 +50,38 @@ The leading column supports equality filtering by rider or restaurant. The desce
 
 ## 4. 500K-row results
 
-**Pending execution.** No 500K-row benchmark timing or query plan is claimed until the script has been run against PostgreSQL.
+The benchmark completed successfully against exactly **500,000 rows** in `public.delivery_benchmark`.
 
-| Query | Before indexes | After indexes |
+### Execution-plan findings
+
+- **Before indexes:** all three measured executions for both lookup queries used a `Parallel Seq Scan` on `delivery_benchmark`.
+- **After indexes:** all three measured executions for the rider query used `idx_benchmark_rider_completed`; all three measured executions for the restaurant query used `idx_benchmark_restaurant_prep_completed`.
+- Both indexed plans returned the requested 20 rows through an `Index Scan`.
+- The script performed its warm-up and captured three `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` runs for each query and phase.
+
+### Measured execution times
+
+Execution times are in milliseconds. The median is used for the comparison rather than selecting the fastest run.
+
+| Query | Before indexes (runs 1 / 2 / 3) | Before median | After indexes (runs 1 / 2 / 3) | After median |
+|---|---:|---:|---:|---:|
+| Latest 20 rider deliveries | 29.751 / 34.791 / 31.711 | **31.711** | 0.084 / 0.083 / 0.078 | **0.083** |
+| Latest 20 restaurant preparations | 35.496 / 37.097 / 41.468 | **37.097** | 0.097 / 0.087 / 0.075 | **0.087** |
+
+| Query | Median speedup | Execution-time reduction |
 |---|---:|---:|
-| Latest 20 rider deliveries | Pending | Pending |
-| Latest 20 restaurant preparations | Pending | Pending |
+| Latest 20 rider deliveries | **approximately 382.1×** | **approximately 99.74%** |
+| Latest 20 restaurant preparations | **approximately 426.4×** | **approximately 99.77%** |
 
-After execution, inspect and commit `docs/benchmark_500k_explain_analyze.txt`. Use the actual `Execution Time`, scan type, sort operations, and buffer statistics from the output to complete this table and the analysis.
+These are measurements from this seeded synthetic benchmark and this PostgreSQL environment. They demonstrate that the tested composite indexes changed the observed plans and substantially reduced execution time for these two lookup patterns. They are not a guarantee of the same speedup for other data distributions, query workloads, hardware, or production cache conditions.
 
-### Before indexes
+### Reproduction output
 
-```text
-Pending benchmark execution.
-```
+The script writes the complete query plans and run-level timings to:
 
-### After indexes
+`docs/benchmark_500k_explain_analyze.txt`
 
-```text
-Pending benchmark execution.
-```
+Commit that generated report alongside this summary so reviewers can inspect the raw `EXPLAIN ANALYZE` evidence.
 
 ## 5. Earlier 350K-row measurements
 
