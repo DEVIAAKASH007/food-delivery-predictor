@@ -16,6 +16,12 @@ load_dotenv(BASE_DIR / ".env")
 # --------------------------------------------------
 
 def get_db_connection():
+    # Render provides DATABASE_URL for its managed PostgreSQL service.
+    # Local Docker Compose continues to use the individual DB_* variables.
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        return psycopg2.connect(database_url)
+
     return psycopg2.connect(
         host=os.getenv("DB_HOST"),
         port=os.getenv("DB_PORT"),
@@ -23,6 +29,24 @@ def get_db_connection():
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD")
     )
+
+
+def initialize_database_schema():
+    """Create the application's base tables and indexes on a fresh database."""
+    schema_path = BASE_DIR / "sql" / "schema.sql"
+    if not schema_path.is_file():
+        raise FileNotFoundError(f"Database schema file not found: {schema_path}")
+
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(schema_path.read_text(encoding="utf-8"))
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 # --------------------------------------------------
