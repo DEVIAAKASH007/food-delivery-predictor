@@ -19,9 +19,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application and model
 COPY api/ ./api/
 COPY models/ ./models/
+COPY sql/ ./sql/
 
 # Expose API port
 EXPOSE 8000
 
 # Start FastAPI
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
